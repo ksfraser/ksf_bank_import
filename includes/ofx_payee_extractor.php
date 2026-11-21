@@ -160,7 +160,7 @@ class ofx_payee_extractor
      */
     public function applyTo($transaction, array $payee, $accountNumber, array $creditCardAccounts)
     {
-        foreach (array('city', 'province', 'country', 'postalcode') as $field) {
+        foreach (array('city', 'province', 'country', 'postalcode', 'email', 'phone') as $field) {
             if (!empty($payee[$field])) {
                 $transaction->$field = $payee[$field];
             }

@@ -24,6 +24,8 @@ final class StagingSchemaFieldParityTest extends TestCase
         'rewards',
         'cardnumber',
         'nameoncard',
+        'email',
+        'phone',
     );
 
     private function source(string $relative): string

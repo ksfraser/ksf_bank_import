@@ -43,6 +43,8 @@ final class OfxPayeeExtractorTest extends TestCase
         $this->assertSame('AB', $payees['ABC123']['province']);
         $this->assertSame('T2P 0A1', $payees['ABC123']['postalcode']);
         $this->assertSame('CANADA', $payees['ABC123']['country']);
+        $this->assertSame('payee@example.com', $payees['ABC123']['email']);
+        $this->assertSame('5550100', $payees['ABC123']['phone']);
         $this->assertArrayNotHasKey('memo', $payees['ABC123']);
     }
 
@@ -111,6 +113,8 @@ final class OfxPayeeExtractorTest extends TestCase
                 'province' => 'AB',
                 'postalcode' => 'T2P 0A1',
                 'country' => 'CANADA',
+                'email' => 'payee@example.com',
+                'phone' => '555-0100',
             ),
             '************2245',
             array('************2245' => '************2245')
@@ -120,6 +124,8 @@ final class OfxPayeeExtractorTest extends TestCase
         $this->assertSame('AB', $trz->province);
         $this->assertSame('T2P 0A1', $trz->postalcode);
         $this->assertSame('CANADA', $trz->country);
+        $this->assertSame('payee@example.com', $trz->email);
+        $this->assertSame('555-0100', $trz->phone);
         $this->assertSame('123 FAKE ST, UNIT 4', $trz->address);
         $this->assertSame('************2245', $trz->cardnumber);
     }

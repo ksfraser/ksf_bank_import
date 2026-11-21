@@ -76,6 +76,8 @@ if ( !defined( 'KSF_TEST_COMPAT' ) )
 	| rewards             | varchar(32)  | YES  |     | NULL    |                |
 	| cardnumber          | varchar(32)  | YES  |     | NULL    |                |
 	| nameoncard          | varchar(64)  | YES  |     | NULL    |                |
+	| email               | varchar(128) | YES  |     | NULL    |                |
+	| phone               | varchar(32)  | YES  |     | NULL    |                |
 	| matched             | int(1)       | NO   |     | 0       |                |
 	| created             | int(1)       | NO   |     | 0       |                |
 *	+---------------------+--------------+------+-----+---------+----------------+
@@ -167,6 +169,8 @@ class bi_transactions_model extends generic_fa_interface_model {
 		self::ensure_column($table, 'rewards', 'VARCHAR(32) NULL');
 		self::ensure_column($table, 'cardnumber', 'VARCHAR(32) NULL');
 		self::ensure_column($table, 'nameoncard', 'VARCHAR(64) NULL');
+		self::ensure_column($table, 'email', 'VARCHAR(128) NULL');
+		self::ensure_column($table, 'phone', 'VARCHAR(32) NULL');
 		self::widen_column($table, 'memo', 'VARCHAR(255)');
 	}
 
@@ -247,6 +251,8 @@ class bi_transactions_model extends generic_fa_interface_model {
 	protected $rewards;             //| varchar(32)  | YES  |     | NULL    |                |
 	protected $cardnumber;          //| varchar(32)  | YES  |     | NULL    |                |
 	protected $nameoncard;          //| varchar(64)  | YES  |     | NULL    |                |
+	protected $email;               //| varchar(128) | YES  |     | NULL    |                |
+	protected $phone;               //| varchar(32)  | YES  |     | NULL    |                |
 	protected $checknumber;	//!<int
 	protected $matched;	//!<bool
 	protected $created;	//!<bool
@@ -322,6 +328,8 @@ class bi_transactions_model extends generic_fa_interface_model {
 		$this->fields_array[] = array('name'=> 'rewards', 'label' => 'Rewards', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'cardnumber', 'label' => 'Card Number', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'nameoncard', 'label' => 'Name on Card', 'type' => 'varchar(64)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'email', 'label' => 'Payee Email', 'type' => 'varchar(128)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'phone', 'label' => 'Payee Phone', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'checknumber', 'label' => 'Check Number', 'type' => 'int(11)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'matched', 'label' => 'Matched', 'type' => 'int(1)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => '0' );
 		$this->fields_array[] = array('name'=> 'created', 'label' => 'Created', 'type' => 'int(1)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => '0' );
@@ -701,7 +709,7 @@ class bi_transactions_model extends generic_fa_interface_model {
                $sql = 	"INSERT IGNORE INTO " . $this->table_details['tablename'] .
 			"(smt_id, valueTimestamp, entryTimestamp, account, accountName, transactionType, " .
                     		"transactionCode, transactionCodeDesc, transactionDC, transactionAmount, transactionTitle, merchant, category, status, memo, sic, acctid, fitid, bankid, intu_bid, checknumber, " .
-			"city, province, country, postalcode, address, rewards, cardnumber, nameoncard ) " .
+			"city, province, country, postalcode, address, rewards, cardnumber, nameoncard, email, phone ) " .
 			" VALUES( " .
 		                    db_escape($this->smt_id) . ", ".
 		                    db_escape($this->valueTimestamp) . ", ".
@@ -731,7 +739,9 @@ class bi_transactions_model extends generic_fa_interface_model {
 		                    db_escape($this->address) . ", " .
 		                    db_escape($this->rewards) . ", " .
 		                    db_escape($this->cardnumber) . ", " .
-		                    db_escape($this->nameoncard) .
+		                    db_escape($this->nameoncard) . ", " .
+		                    db_escape($this->email) . ", " .
+		                    db_escape($this->phone) .
 			")";
 		return $sql;
 	}
@@ -773,7 +783,9 @@ class bi_transactions_model extends generic_fa_interface_model {
 			"address=" .  db_escape($this->address) . ", ".
 			"rewards=" .  db_escape($this->rewards) . ", ".
 			"cardnumber=" .  db_escape($this->cardnumber) . ", ".
-			"nameoncard=" .  db_escape($this->nameoncard);
+			"nameoncard=" .  db_escape($this->nameoncard) . ", ".
+			"email=" .  db_escape($this->email) . ", ".
+			"phone=" .  db_escape($this->phone);
 		$sql .=	" WHERE ";
 		return $sql;
 	}

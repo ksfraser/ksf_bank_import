@@ -54,6 +54,8 @@ CREATE TABLE `0_bi_transactions` (
     `rewards`			VARCHAR(32),
     `cardnumber`		VARCHAR(32),
     `nameoncard`		VARCHAR(64),
+    `email`			VARCHAR(128),
+    `phone`			VARCHAR(32),
     `checknumber`		INTEGER,
     PRIMARY KEY(`id`)
 );

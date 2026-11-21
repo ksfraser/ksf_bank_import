@@ -53,6 +53,8 @@ class transaction extends banking_base {
 	var $rewards = '';
 	var $cardnumber = '';
 	var $nameoncard = '';
+	var $email = '';
+	var $phone = '';
 	var $status = '';
 	var $memo;
 	var $sic;
