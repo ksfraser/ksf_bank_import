@@ -44,6 +44,28 @@ item from this backlog. Do not add `FUT-*` IDs to RTMs.
 | FUT-023 | P3 | Views | Move partner-subselect type ownership to the transaction |
 | FUT-024 | P3 | Views | Verify/replace `QuickEntryDataProvider` placeholder |
 
+## Phased implementation plan
+
+Phases are ordered by dependency and risk. Each phase ends with a shippable,
+tested slice; do not promote a `FUT-*` item to a canonical `FR-*` until that
+slice's code and tests exist.
+
+| Phase | Scope | Depends on | Exit criteria |
+|---|---|---|---|
+| **0 — Baseline (done)** | Restore defensive guards, remove dead duplicates, 100% coverage, CI gate green | — | `phpunit` + `ci_gate` pass; no uncommitted production work |
+| **1A — Partner scoring correctness** | `FUT-007` rebuild keywords, `FUT-001` real account score, `FUT-002` real cluster size | Existing scoring engine, partner repositories | Account and cluster values come from the repository; `rebuildPartnerKeywords()` is callable; unit tests cover match/no-match and single/clustered accounts |
+| **1B — Posting core** | `FUT-010` `TransactionPostingService`, `FUT-011` `RetryPolicyService`, `FUT-012` `IArchiveService` adapter | Phase 0, existing posting interfaces | Concrete services satisfy the interfaces; orchestrator runs against real service implementations in unit tests; posting remains unreachable from production until Phase 2 |
+| **2 — Integration hardening** | `FUT-013` audit/status migrations, `FUT-014` end-to-end posting tests, `FUT-015` production wiring; partner `FUT-003`–`005`; import `FUT-008`–`009`; FA/config `FUT-016`–`020` | Phases 1A/1B | Review → archive → post → retry/failure works against the real schema; production composition root invokes the orchestrator; all promoted FRs are in RTMs |
+| **3 — Polish and observability** | `FUT-006` override learning, `FUT-021` real performance metrics, `FUT-022` deep link validation, `FUT-023` partner-subselect ownership, `FUT-024` QuickEntry provider | Phase 2 | Remaining TODO/placeholder comments are resolved or documented; no new canonical FR without code/tests; gate remains green |
+
+**Immediate next step:** Phase 1A. It unlocks the most user-visible matching
+quality improvement and does not depend on the posting schema work. Start with
+`FUT-007`, then `FUT-001`/`FUT-002` so the repository shape is settled once.
+
+**Promotion checkpoint:** at the end of each phase, add/update the owning
+feature's `FR-*`, RTM row, and `@BABOK` tags, then remove the completed
+`FUT-*` entries from this backlog.
+
 ---
 
 ## A. Partner matching and data quality
