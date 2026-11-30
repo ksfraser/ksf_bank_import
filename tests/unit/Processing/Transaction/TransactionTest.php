@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Ksfraser\FaBankImport\Tests\Unit\Processing\Transaction;
 
 use Ksfraser\FaBankImport\CustomerTransaction;
-use Ksfraser\FaBankImport\FactoryTransactions;
 use Ksfraser\FaBankImport\ManualTransaction;
 use Ksfraser\FaBankImport\MatchedTransaction;
 use Ksfraser\FaBankImport\QuickEntryTransaction;
