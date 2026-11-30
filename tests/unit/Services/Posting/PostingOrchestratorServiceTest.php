@@ -239,6 +239,8 @@ class TestDuplicateRepository implements IDuplicateTransactionRepository
     public function save(DuplicateTransaction $entity): int { return 0; }
     public function findPendingWithFilters(QueryFilters $filters): array { return []; }
     public function countPendingWithFilters(QueryFilters $filters): int { return 0; }
+    public function findApprovedForPosting(int $limit): array { return []; }
+    public function getAuditHistory(int $duplicateId): array { return []; }
     public function auditDecision(int $transactionId, string $newStatus, string $decidedBy, \DateTimeImmutable $decidedAt, ?string $reason, ?string $notes): void
     {
     }

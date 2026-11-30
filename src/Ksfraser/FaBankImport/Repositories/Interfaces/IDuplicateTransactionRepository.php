@@ -63,6 +63,24 @@ interface IDuplicateTransactionRepository
     public function countPendingWithFilters(QueryFilters $filters): int;
 
     /**
+     * Find approved duplicates ready to be posted.
+     *
+     * @param int $limit Maximum number of rows to return
+     * @return DuplicateTransaction[]
+     * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+     */
+    public function findApprovedForPosting(int $limit): array;
+
+    /**
+     * Read the posting audit history for a duplicate, newest first.
+     *
+     * @param int $duplicateId
+     * @return array<int, array<string, mixed>>
+     * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+     */
+    public function getAuditHistory(int $duplicateId): array;
+
+    /**
      * Create an audit record for a decision
      * 
      * @param int $transactionId

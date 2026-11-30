@@ -463,6 +463,24 @@ final class DuplicateTransaction
     }
 
     /**
+     * Get decided at
+     * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+     */
+    public function getDecidedAt(): ?DateTime
+    {
+        return $this->decidedAt;
+    }
+
+    /**
+     * Get decision reason
+     * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+     */
+    public function getReason(): ?string
+    {
+        return $this->reason;
+    }
+
+    /**
      * Get confidence score
  * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
      */

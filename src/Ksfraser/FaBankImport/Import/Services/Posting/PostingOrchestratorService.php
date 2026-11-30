@@ -13,6 +13,7 @@ use Ksfraser\FaBankImport\Import\Services\Posting\Interfaces\IPostingEligibility
 use Ksfraser\FaBankImport\Import\Services\Posting\Interfaces\ITransactionPostingService;
 use Ksfraser\FaBankImport\Import\Services\Posting\Interfaces\IArchiveService;
 use Ksfraser\FaBankImport\Import\Services\Posting\Interfaces\IRetryPolicy;
+use Ksfraser\FaBankImport\Import\Exceptions\PostingException;
 
 /**
  * Main orchestration service for posting (copying) approved duplicates to main transaction table.
@@ -256,12 +257,12 @@ final class PostingOrchestratorService implements IPostingOrchestratorService
     private function buildRequest(DuplicateTransaction $txn): PostingRequestDTO
     {
         return new PostingRequestDTO(
-            duplicateId: (int) $txn->getId(),
-            transactionCode: (string) $txn->getTransactionCode(),
-            amount: (float) $txn->getAmount(),
-            decisionStatus: (string) $txn->getDecisionStatus(),
+            duplicateId: $txn->getDuplicateId(),
+            transactionCode: $txn->getTransactionCode(),
+            amount: $txn->getAmount(),
+            decisionStatus: $txn->getDecisionStatus(),
             decidedBy: (string) $txn->getDecidedBy(),
-            decidedAt: new DateTimeImmutable($txn->getDecidedAt()),
+            decidedAt: DateTimeImmutable::createFromMutable($txn->getDecidedAt() ?? new \DateTime()),
             decisionReason: $txn->getReason() ?? ''
         );
     }
