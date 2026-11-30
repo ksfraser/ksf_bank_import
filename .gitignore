@@ -16,3 +16,8 @@ phpunit_*_latest.txt
 # Production dump directory (local)
 PROD/
 session-ses_ed3f.md
+
+# Composer dependencies and generated test output
+/vendor/
+/coverage/
+.phpunit.result.cache
