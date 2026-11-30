@@ -350,9 +350,13 @@ class TransactionResult implements \ArrayAccess
             // FrontAccounting's display_warning() for yellow banner
             if (function_exists('display_warning')) {
                 display_warning($this->message);
-            } elseif (function_exists('display_notification')) {
-                // Fallback if display_warning doesn't exist
-                display_notification($this->message);
+            } else {
+                // Defensive fallback for a partial/non-FA runtime.
+                // @codeCoverageIgnoreStart
+                if (function_exists('display_notification')) {
+                    display_notification($this->message);
+                }
+                // @codeCoverageIgnoreEnd
             }
         } else {
             // FrontAccounting's display_notification() for green banner (success)

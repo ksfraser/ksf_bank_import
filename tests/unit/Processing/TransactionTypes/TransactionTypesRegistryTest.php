@@ -62,6 +62,9 @@ final class TransactionTypesRegistryTest extends ProcessingTestCase
         parent::setUp();
 
         unset($_SESSION['fa_transaction_types']);
+        // Another suite may have loaded the singleton before the plugin
+        // fixtures were published; force a clean discovery pass per test.
+        TransactionTypesRegistry::getInstance()->reload();
     }
 
     /**

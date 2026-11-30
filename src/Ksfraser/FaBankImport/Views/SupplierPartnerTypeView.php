@@ -185,17 +185,15 @@ class SupplierPartnerTypeView implements PartnerTypeViewInterface
             $supplierId = $supplier['supplier_id'] ?? $supplier['id'] ?? null;
             $supplierName = $supplier['supp_name'] ?? $supplier['name'] ?? '';
             
-            if ($supplierId === null) {
-                continue;
+            if ($supplierId !== null) {
+                $option = new HtmlOption((string)$supplierId, $supplierName);
+
+                if ($this->partnerId !== null && (int)$supplierId === $this->partnerId) {
+                    $option->setSelected(true);
+                }
+
+                $select->addOption($option);
             }
-            
-            $option = new HtmlOption((string)$supplierId, $supplierName);
-            
-            if ($this->partnerId !== null && (int)$supplierId === $this->partnerId) {
-                $option->setSelected(true);
-            }
-            
-            $select->addOption($option);
         }
         
         return $select;

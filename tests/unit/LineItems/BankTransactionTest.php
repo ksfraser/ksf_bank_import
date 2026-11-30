@@ -186,6 +186,41 @@ final class BankTransactionTest extends TestCase
         $this->assertFalse($transaction->processTransaction());
     }
 
+    public function testTheSquareTransactionLoadsEveryTransaction(): void
+    {
+        $this->useConnection(new FakeConnection(true, ['id' => 1, 'memo' => 'A']));
+
+        $transaction = new SquareTransaction($this->transactionData());
+
+        $this->assertSame(['id' => 1, 'memo' => 'A'], $transaction->getAllTransactions());
+        $statement = $this->connection->getLastStatement();
+        $this->assertNotNull($statement);
+        $this->assertStringContainsString('ORDER BY id', $statement->getSql());
+    }
+
+    public function testTheSquareTransactionReturnsNoRowsWhenFetchFails(): void
+    {
+        $this->useConnection(new FakeConnection(true, false));
+
+        $transaction = new SquareTransaction($this->transactionData());
+
+        $this->assertSame([], $transaction->getAllTransactions());
+    }
+
+    public function testTheSquareTransactionDelegatesEachProcessVariant(): void
+    {
+        $transaction = new SquareTransaction($this->transactionData());
+
+        $this->assertTrue($transaction->processSupplierTransaction());
+        $this->assertTrue($transaction->processCustomerTransaction());
+        $this->assertTrue($transaction->processBankTransfer());
+
+        $statement = $this->connection->getLastStatement();
+        $this->assertNotNull($statement);
+        $this->assertStringContainsString('processed', $statement->getSql());
+        $this->assertSame([42], $statement->getParams());
+    }
+
     public function testTheSquareTransactionAddsACustomer(): void
     {
         $data = $this->transactionData();

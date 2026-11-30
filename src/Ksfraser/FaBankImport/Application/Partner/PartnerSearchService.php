@@ -119,7 +119,7 @@ final class PartnerSearchService
      */
     public function autoSelect(string $searchText, PartnerType $partnerType): ?PartnerMatchResult
     {
-        $results = $this->search($searchText, $partnerType, limit: 1);
+        $results = $this->search($searchText, $partnerType, 1);
 
         if (empty($results)) {
             return null;

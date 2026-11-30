@@ -99,6 +99,37 @@ class GenericMatcherAdapterTest extends TestCase
 
     /**
      * @test
+     * Candidate-side amount, date and reference signals are normalized.
+     */
+    public function testAdapterNormalizesCandidateSignals(): void
+    {
+        $adapter = new GenericMatcherAdapter();
+
+        $transaction = [
+            'memo' => 'TIM HORTONS',
+            'amount' => 25.50,
+            'trans_date' => '2026-11-15',
+            'reference' => 'REF-1',
+        ];
+        $candidates = [
+            [
+                'partner_id' => 1,
+                'name' => 'Tim Hortons',
+                'amount' => '25.50',
+                'trans_date' => '2026-11-15',
+                'reference' => 'REF-1',
+            ],
+        ];
+
+        $scored = $adapter->scoreCandidates($transaction, $candidates);
+
+        $this->assertCount(1, $scored);
+        $this->assertSame(1, $scored[0]['id']);
+        $this->assertGreaterThan(0.0, $scored[0]['score']);
+    }
+
+    /**
+     * @test
      * Decision thresholds are honoured from the shared config.
      */
     public function testAdapterThresholds(): void

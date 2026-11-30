@@ -290,6 +290,23 @@ final class AccountResolutionServiceTest extends TestCase
     }
 
     /**
+     * A blank detected identifier is not reported as a mismatch either.
+     *
+     * @return void
+     */
+    public function testABlankDetectedIdentifierIsNotAMismatch(): void
+    {
+        $service = new AccountResolutionService(
+            new PrimedAccountMappingService([0 => ['   ', 'ACCT-1']]),
+            new FakeBankAccountDirectory()
+        );
+
+        $mismatches = $service->collectSelectionMismatches([0 => [$this->statement('ACCT-1')]], '000123');
+
+        $this->assertSame(['ACCT-1'], $mismatches);
+    }
+
+    /**
      * The account resolution runs after the duplicate review.
      *
      * @return void

@@ -156,6 +156,36 @@ class MatchingAPITest extends TestCase
     }
 
     /**
+     * Test 3b: Matching errors are reported and rethrown.
+     */
+    public function testMatchTransactionRethrowsServiceFailure(): void
+    {
+        $request = new MatchTransactionRequest('TXN-ERR', 10.0, 'boom', 'payment');
+        $this->keywordMatching
+            ->expects($this->once())
+            ->method('search')
+            ->willThrowException(new \RuntimeException('keyword engine failed'));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('keyword engine failed');
+        $this->api->matchTransaction($request);
+    }
+
+    /**
+     * Test 3c: Unknown partner returns the empty statistics payload.
+     */
+    public function testGetPartnerStatsWithoutReportsReturnsZeros(): void
+    {
+        $stats = $this->api->getPartnerStats(42);
+
+        $this->assertSame(42, $stats->getPartnerId());
+        $this->assertSame('Partner 42', $stats->getPartnerName());
+        $this->assertSame(0, $stats->getTotalMatches());
+        $this->assertSame(0.0, $stats->getSuccessRate());
+        $this->assertSame('Never', $stats->getLastMatchedAt());
+    }
+
+    /**
      * Test 4: Get report summary
      */
     public function testGetReportSummary(): void

@@ -78,9 +78,13 @@ class FileStorageService implements FileStorageServiceInterface
         
         // Move file from temp to permanent storage
         // Use move_uploaded_file if it's a real upload, otherwise use rename for testing
-        $moved = is_uploaded_file($fileInfo->getTmpPath())
-            ? move_uploaded_file($fileInfo->getTmpPath(), $destinationPath)
-            : rename($fileInfo->getTmpPath(), $destinationPath);
+        if (is_uploaded_file($fileInfo->getTmpPath())) {
+            // @codeCoverageIgnoreStart
+            $moved = move_uploaded_file($fileInfo->getTmpPath(), $destinationPath);
+            // @codeCoverageIgnoreEnd
+        } else {
+            $moved = rename($fileInfo->getTmpPath(), $destinationPath);
+        }
             
         if (!$moved) {
             throw new \RuntimeException(

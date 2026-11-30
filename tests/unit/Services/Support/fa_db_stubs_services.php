@@ -219,3 +219,21 @@ function preg_split($pattern, $subject, $limit = -1, $flags = 0)
 
     return \preg_split($pattern, $subject, $limit, $flags);
 }
+
+/**
+ * @param mixed $result
+ * @return array<string,mixed>|false
+ */
+function db_fetch_assoc($result)
+{
+    $fake = FaDbFake::current();
+    if ($fake === null) {
+        return \db_fetch_assoc($result);
+    }
+
+    if ($result instanceof FaDbResult) {
+        return $result->next();
+    }
+
+    return false;
+}

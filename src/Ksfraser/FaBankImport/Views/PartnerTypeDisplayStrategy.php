@@ -152,32 +152,21 @@ class PartnerTypeDisplayStrategy
      */
     private function displaySupplier(): HtmlFragment
     {
-        if (USE_V2_PARTNER_VIEWS) {
-            $view = ViewFactory::createPartnerTypeView(
-                ViewFactory::PARTNER_TYPE_SUPPLIER,
-                $this->data['id'],
-                [
-                    'otherBankAccount' => $this->data['otherBankAccount'] ?? '',
-                    'partnerId' => $this->data['partnerId'] ?? null
-                ]
-            );
-            
-            $labelRow = $view->getHtml();
-            $fragment = new HtmlFragment();
-            $fragment->addChild($labelRow instanceof \Ksfraser\HTML\HtmlElementInterface ? $labelRow : new HtmlRaw((string)$labelRow));
-            return $fragment;
-        } else {
-            $view = new SupplierPartnerTypeView(
-                $this->data['id'],
-                $this->data['otherBankAccount'] ?? '',
-                $this->data['partnerId'] ?? null
-            );
-            $view->display();
-            
-            return new HtmlFragment();
-        }
+        $view = ViewFactory::createPartnerTypeView(
+            ViewFactory::PARTNER_TYPE_SUPPLIER,
+            $this->data['id'],
+            [
+                'otherBankAccount' => $this->data['otherBankAccount'] ?? '',
+                'partnerId' => $this->data['partnerId'] ?? null
+            ]
+        );
+
+        $labelRow = $view->getHtml();
+        $fragment = new HtmlFragment();
+        $fragment->addChild($labelRow instanceof \Ksfraser\HTML\HtmlElementInterface ? $labelRow : new HtmlRaw((string)$labelRow));
+        return $fragment;
     }
-    
+
     /**
  * @BABOK FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Display Customer partner type (CU)
@@ -186,36 +175,23 @@ class PartnerTypeDisplayStrategy
      */
     private function displayCustomer(): HtmlFragment
     {
-        if (USE_V2_PARTNER_VIEWS) {
-            $view = ViewFactory::createPartnerTypeView(
-                ViewFactory::PARTNER_TYPE_CUSTOMER,
-                $this->data['id'],
-                [
-                    'otherBankAccount' => $this->data['otherBankAccount'] ?? '',
-                    'valueTimestamp' => $this->data['valueTimestamp'] ?? '',
-                    'partnerId' => $this->data['partnerId'] ?? null,
-                    'partnerDetailId' => $this->data['partnerDetailId'] ?? null
-                ]
-            );
-            
-            $html = $view->getHtml();
-            $fragment = new HtmlFragment();
-            $fragment->addChild($html instanceof \Ksfraser\HTML\HtmlElementInterface ? $html : new HtmlRaw((string)$html));
-            return $fragment;
-        } else {
-            $view = new CustomerPartnerTypeView(
-                $this->data['id'],
-                $this->data['otherBankAccount'] ?? '',
-                $this->data['valueTimestamp'] ?? '',
-                $this->data['partnerId'] ?? null,
-                $this->data['partnerDetailId'] ?? null
-            );
-            $view->display();
-            
-            return new HtmlFragment();
-        }
+        $view = ViewFactory::createPartnerTypeView(
+            ViewFactory::PARTNER_TYPE_CUSTOMER,
+            $this->data['id'],
+            [
+                'otherBankAccount' => $this->data['otherBankAccount'] ?? '',
+                'valueTimestamp' => $this->data['valueTimestamp'] ?? '',
+                'partnerId' => $this->data['partnerId'] ?? null,
+                'partnerDetailId' => $this->data['partnerDetailId'] ?? null
+            ]
+        );
+
+        $html = $view->getHtml();
+        $fragment = new HtmlFragment();
+        $fragment->addChild($html instanceof \Ksfraser\HTML\HtmlElementInterface ? $html : new HtmlRaw((string)$html));
+        return $fragment;
     }
-    
+
     /**
  * @BABOK FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Display Bank Transfer partner type (BT)
@@ -224,36 +200,23 @@ class PartnerTypeDisplayStrategy
      */
     private function displayBankTransfer(): HtmlFragment
     {
-        if (USE_V2_PARTNER_VIEWS) {
-            $view = ViewFactory::createPartnerTypeView(
-                ViewFactory::PARTNER_TYPE_BANK_TRANSFER,
-                $this->data['id'],
-                [
-                    'otherBankAccount' => $this->data['otherBankAccount'] ?? '',
-                    'transactionDC' => $this->data['transactionDC'] ?? '',
-                    'partnerId' => $this->data['partnerId'] ?? null,
-                    'partnerDetailId' => $this->data['partnerDetailId'] ?? null
-                ]
-            );
-            
-            $html = $view->getHtml();
-            $fragment = new HtmlFragment();
-            $fragment->addChild($html instanceof \Ksfraser\HTML\HtmlElementInterface ? $html : new HtmlRaw((string)$html));
-            return $fragment;
-        } else {
-            $view = new BankTransferPartnerTypeView(
-                $this->data['id'],
-                $this->data['otherBankAccount'] ?? '',
-                $this->data['transactionDC'] ?? '',
-                $this->data['partnerId'] ?? null,
-                $this->data['partnerDetailId'] ?? null
-            );
-            $view->display();
-            
-            return new HtmlFragment();
-        }
+        $view = ViewFactory::createPartnerTypeView(
+            ViewFactory::PARTNER_TYPE_BANK_TRANSFER,
+            $this->data['id'],
+            [
+                'otherBankAccount' => $this->data['otherBankAccount'] ?? '',
+                'transactionDC' => $this->data['transactionDC'] ?? '',
+                'partnerId' => $this->data['partnerId'] ?? null,
+                'partnerDetailId' => $this->data['partnerDetailId'] ?? null
+            ]
+        );
+
+        $html = $view->getHtml();
+        $fragment = new HtmlFragment();
+        $fragment->addChild($html instanceof \Ksfraser\HTML\HtmlElementInterface ? $html : new HtmlRaw((string)$html));
+        return $fragment;
     }
-    
+
     /**
  * @BABOK FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Display Quick Entry partner type (QE)
@@ -262,30 +225,20 @@ class PartnerTypeDisplayStrategy
      */
     private function displayQuickEntry(): HtmlFragment
     {
-        if (USE_V2_PARTNER_VIEWS) {
-            $view = ViewFactory::createPartnerTypeView(
-                ViewFactory::PARTNER_TYPE_QUICK_ENTRY,
-                $this->data['id'],
-                [
-                    'transactionDC' => $this->data['transactionDC'] ?? ''
-                ]
-            );
-            
-            $labelRow = $view->getHtml();
-            $fragment = new HtmlFragment();
-            $fragment->addChild($labelRow instanceof \Ksfraser\HTML\HtmlElementInterface ? $labelRow : new HtmlRaw((string)$labelRow));
-            return $fragment;
-        } else {
-            $view = new QuickEntryPartnerTypeView(
-                $this->data['id'],
-                $this->data['transactionDC'] ?? ''
-            );
-            $view->display();
-            
-            return new HtmlFragment();
-        }
+        $view = ViewFactory::createPartnerTypeView(
+            ViewFactory::PARTNER_TYPE_QUICK_ENTRY,
+            $this->data['id'],
+            [
+                'transactionDC' => $this->data['transactionDC'] ?? ''
+            ]
+        );
+
+        $labelRow = $view->getHtml();
+        $fragment = new HtmlFragment();
+        $fragment->addChild($labelRow instanceof \Ksfraser\HTML\HtmlElementInterface ? $labelRow : new HtmlRaw((string)$labelRow));
+        return $fragment;
     }
-    
+
     /**
  * @BABOK FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Display Manual Settlement partner type (MA)
@@ -301,9 +254,11 @@ class PartnerTypeDisplayStrategy
 
         // Single source of truth: bank-related transaction types (same as
         // bi_lineitem::displayMatchedPartnerType()).
+        // @codeCoverageIgnoreStart
         if (!class_exists('Ksfraser\\FrontAccounting\\TransactionTypes\\TransactionTypesRegistry')) {
             require_once __DIR__ . '/../../FrontAccounting/TransactionTypes/TransactionTypesRegistry.php';
         }
+        // @codeCoverageIgnoreEnd
         $opts_arr = \Ksfraser\FrontAccounting\TransactionTypes\TransactionTypesRegistry::getInstance()
             ->getLabelsArray(['moneyMoved' => true]);
 

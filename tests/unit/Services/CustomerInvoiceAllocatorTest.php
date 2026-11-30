@@ -36,6 +36,46 @@ class CustomerInvoiceAllocatorTest extends TestCase
 		$this->assertEqualsWithDelta(110.00, array_sum(array_column($allocations, 'amount')), 0.001);
 	}
 
+	public function testReturnsEmptyForNonPositivePayment(): void
+	{
+		$allocator = new CustomerInvoiceAllocator();
+		$this->assertSame([], $allocator->resolveAllocations([
+			['invoice_no' => 1, 'tran_date' => '2026-05-01', 'amount' => 10.00],
+		], 0.0, '2026-05-09'));
+	}
+
+	public function testReturnsEmptyWhenEveryInvoiceIsInvalid(): void
+	{
+		$allocator = new CustomerInvoiceAllocator();
+		$this->assertSame([], $allocator->resolveAllocations([
+			['invoice_no' => 0, 'tran_date' => '2026-05-01', 'amount' => 10.00],
+			['invoice_no' => 2, 'tran_date' => '', 'amount' => 10.00],
+			['invoice_no' => 3, 'tran_date' => '2026-05-01', 'amount' => 0.0],
+			['invoice_no' => 4, 'tran_date' => '2026-06-01', 'amount' => 10.00],
+		], 10.0, '2026-05-09'));
+	}
+
+	public function testSameDateInvoicesAreOrderedByNewestInvoiceNumber(): void
+	{
+		$allocator = new CustomerInvoiceAllocator();
+		$allocations = $allocator->resolveAllocations([
+			['invoice_no' => 10, 'tran_date' => '2026-05-01', 'amount' => 5.00],
+			['invoice_no' => 11, 'tran_date' => '2026-05-01', 'amount' => 5.00],
+		], 10.0, '2026-05-09');
+
+		$this->assertSame([11, 10], array_column($allocations, 'invoice_no'));
+	}
+
+	public function testSkipsInvoicesLargerThanTheRemainingTarget(): void
+	{
+		$allocator = new CustomerInvoiceAllocator();
+		$this->assertSame([], $allocator->resolveAllocations([
+			['invoice_no' => 20, 'tran_date' => '2026-05-01', 'amount' => 50.00],
+			['invoice_no' => 21, 'tran_date' => '2026-05-02', 'amount' => 10.00],
+			['invoice_no' => 22, 'tran_date' => '2026-05-03', 'amount' => 15.00],
+		], 30.0, '2026-05-09'));
+	}
+
 	public function testReturnsEmptyArrayWhenNoExactAllocationExists(): void
 	{
 		$allocator = new CustomerInvoiceAllocator();

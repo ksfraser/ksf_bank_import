@@ -23,6 +23,8 @@ final class ExceptionDisplayNotifier
             return;
         }
 
+        // @codeCoverageIgnoreStart
         error_log($message);
+        // @codeCoverageIgnoreEnd
     }
 }

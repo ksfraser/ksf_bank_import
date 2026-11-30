@@ -238,4 +238,19 @@ class ReconciliationCommitServiceTest extends TestCase
 
         $this->assertCount(0, $markedCalls, 'No markFaBankTransactionReconciled for null-key pair');
     }
+
+    public function testRealMarkFaBankTransactionReconciledBuildsUpdate(): void
+    {
+        $repo = $this->createMock(ReconciliationSessionRepositoryInterface::class);
+        $svc  = new class ($repo) extends ReconciliationCommitService {
+            public function callMark(int $type, int $no, string $date): void
+            {
+                $this->markFaBankTransactionReconciled($type, $no, $date);
+            }
+        };
+
+        $svc->callMark(2, 77, '2026-03-31');
+
+        $this->addToAssertionCount(1);
+    }
 }

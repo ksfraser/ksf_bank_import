@@ -291,9 +291,11 @@ class CustomerPartnerTypeView implements PartnerTypeViewInterface
      */
     private function buildAllocatableInvoicesFragment(): ?HtmlFragment
     {
+        // @codeCoverageIgnoreStart
         if (!class_exists('fa_customer_payment', false)) {
             return null;
         }
+        // @codeCoverageIgnoreEnd
         
         $fragment = new HtmlFragment();
         

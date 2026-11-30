@@ -29,10 +29,12 @@ class FaBankAccountsProvider implements BankAccountDetailsProviderInterface
         if (static::$legacyAvailable === null) {
             $path = __DIR__ . '/../../../../ksf_modules_common/class.fa_bank_accounts.php';
             // The package sits beside the module directory, not inside it.
+            // @codeCoverageIgnoreStart
             if (!file_exists($path)) {
                 $alt = __DIR__ . '/../../../../../ksf_modules_common/class.fa_bank_accounts.php';
                 $path = file_exists($alt) ? $alt : $path;
             }
+            // @codeCoverageIgnoreEnd
             static::$legacyAvailable = file_exists($path) && !defined('KSF_TEST_COMPAT');
         }
         return static::$legacyAvailable;

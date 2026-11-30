@@ -226,4 +226,68 @@ class SupplierTransactionMatcherTest extends TestCase
         //  (depending on threshold)
         $this->assertIsString($decision);
     }
+
+    public function testNoCandidateClearsThresholdReturnsFalse(): void
+    {
+        $config = new SupplierMatchingConfiguration();
+        $config->setMinimumConfidenceThreshold(100);
+
+        $matcher = new SupplierTransactionMatcher($this->legacyVendorList, $config);
+        $result = $matcher->matchTransaction([
+            'account' => 'unrelated_account',
+            'amount' => 1.23,
+            'memo' => 'zzzz no supplier hint',
+        ]);
+
+        $this->assertFalse($result);
+    }
+
+    public function testNonNumericShortnameIndexIsSkipped(): void
+    {
+        $vendorList = [
+            'shortnames' => [
+                'not-an-index' => 'ignored_account',
+                0 => 'bank_acc_1',
+            ],
+            0 => ['supplier_id' => 101, 'supp_name' => 'ACME Corp'],
+        ];
+
+        $matcher = new SupplierTransactionMatcher($vendorList);
+        $result = $matcher->matchTransaction([
+            'account' => 'bank_acc_1',
+            'amount' => 10.0,
+            'memo' => 'ACME Corp',
+        ]);
+
+        $this->assertSame(0, $result);
+    }
+
+    public function testVendorWithoutSupplierIdIsSkipped(): void
+    {
+        $vendorList = [
+            'shortnames' => [
+                0 => 'invalid_account',
+                1 => 'bank_acc_2',
+            ],
+            0 => ['supplier_id' => 0, 'supp_name' => 'No Id'],
+            1 => ['supplier_id' => 102, 'supp_name' => 'Other Inc'],
+        ];
+
+        $matcher = new SupplierTransactionMatcher($vendorList);
+        $result = $matcher->matchTransaction([
+            'account' => 'bank_acc_2',
+            'amount' => 10.0,
+            'memo' => 'Other Inc',
+        ]);
+
+        $this->assertSame(1, $result);
+    }
+
+    public function testFindVendorIndexReturnsFalseForUnknownSupplier(): void
+    {
+        $method = new \ReflectionMethod(SupplierTransactionMatcher::class, 'findVendorIndexBySupplier');
+        $method->setAccessible(true);
+
+        $this->assertFalse($method->invoke($this->matcher, 999999));
+    }
 }

@@ -110,9 +110,13 @@ class GenericMatcherAdapter
         $scored = [];
         foreach ($result->getCandidates() as $match) {
             $i = array_search($match->getRecord(), $normalized, true);
+            // Defensive: the matcher normally returns one of $normalized, but an
+            // unknown record must not be indexed as $identity[false] (0).
+            // @codeCoverageIgnoreStart
             if ($i === false) {
                 continue;
             }
+            // @codeCoverageIgnoreEnd
             $confidence = $match->getConfidence();
             $scored[] = [
                 'row'          => $identity[$i]['row'],

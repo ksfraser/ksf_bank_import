@@ -106,6 +106,18 @@ require_once __DIR__ . '/../PublicLineItemModel.php';
  */
 class ScenarioLineItemView extends \Ksfraser\FaBankImport\View\BiLineItemView
 {
+    /** @var bool */
+    public $forceNoPartner = false;
+
+    protected function searchPartnerByBankAccount($partnerType, $bankAccount): array
+    {
+        if ($this->forceNoPartner) {
+            return [];
+        }
+
+        return parent::searchPartnerByBankAccount($partnerType, $bankAccount);
+    }
+
     /**
      * Set the partner type of the line item.
      *
@@ -332,6 +344,14 @@ run_view(function () use ($view) {
     $_POST['partnerId_11'] = '';
     $view->displayBankTransferPartnerType();
     unset($GLOBALS['__no_partner_match']);
+});
+
+// The bank transfer partner type, when the lookup returns no partner at all.
+run_view(function () use ($view) {
+    $view->forceNoPartner = true;
+    $_POST['partnerId_11'] = '';
+    $view->displayBankTransferPartnerType();
+    $view->forceNoPartner = false;
 });
 
 // The bank transfer partner type of a debit.

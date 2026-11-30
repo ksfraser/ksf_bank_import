@@ -139,8 +139,8 @@ class ReconciliationCommitService implements ReconciliationCommitServiceInterfac
     ): void {
         $sql = 'UPDATE ' . TB_PREF . "bank_trans
                    SET reconciled = " . db_escape($reconciledDate) . "
-                 WHERE type     = " . db_escape($faTransType) . "
-                   AND trans_no = " . db_escape($faTransNo) . "
+                 WHERE type     = " . db_escape((string) $faTransType) . "
+                   AND trans_no = " . db_escape((string) $faTransNo) . "
                    AND (reconciled = '0000-00-00' OR reconciled IS NULL)";
 
         db_query($sql, 'ReconciliationCommitService: could not update 0_bank_trans.reconciled');

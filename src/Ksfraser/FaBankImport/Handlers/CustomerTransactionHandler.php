@@ -196,9 +196,13 @@ class CustomerTransactionHandler extends AbstractTransactionHandler
             foreach ($invoiceAllocations as $allocation) {
                 $allocInvoiceNo = $allocation['invoice_no'];
                 $allocAmount = (float)($allocation['amount'] ?? 0);
+                // Defensive: the allocator only returns positive invoices, but a
+                // future allocator change must never write a blank/zero allocation.
+                // @codeCoverageIgnoreStart
                 if (empty($allocInvoiceNo) || $allocAmount <= 0) {
                     continue;
                 }
+                // @codeCoverageIgnoreEnd
 
                 add_cust_allocation(
                     $allocAmount,

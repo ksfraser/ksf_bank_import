@@ -234,6 +234,63 @@ namespace Ksfraser\FaBankImport\Handlers {
         }
     }
 
+    if (!function_exists(__NAMESPACE__ . '\\db_escape')) {
+        /**
+         * Escape a value for use in a SQL statement.
+         *
+         * @param mixed $value Value to escape.
+         *
+         * @return string
+         */
+        function db_escape($value): string
+        {
+            FaStubRegistry::record('db_escape', [$value]);
+            FaStubRegistry::throwIfArmed('db_escape');
+
+            return (string) FaStubRegistry::getReturn('db_escape', (string) $value);
+        }
+    }
+
+    if (!function_exists(__NAMESPACE__ . '\\db_query')) {
+        /**
+         * Execute a SQL query.
+         *
+         * @param string $sql        SQL statement.
+         * @param string $error      Error message.
+         *
+         * @return mixed
+         */
+        function db_query($sql, $error = '')
+        {
+            FaStubRegistry::record('db_query', [$sql, $error]);
+            FaStubRegistry::throwIfArmed('db_query');
+            FaStubRegistry::setReturn('db_fetch_assoc_index', 0);
+
+            return FaStubRegistry::getReturn('db_query', new \stdClass());
+        }
+    }
+
+    if (!function_exists(__NAMESPACE__ . '\\db_fetch_assoc')) {
+        /**
+         * Fetch the next row of a result set.
+         *
+         * @param mixed $result Query result.
+         *
+         * @return array<string, mixed>|false
+         */
+        function db_fetch_assoc($result)
+        {
+            FaStubRegistry::record('db_fetch_assoc', [$result]);
+            FaStubRegistry::throwIfArmed('db_fetch_assoc');
+
+            $rows = FaStubRegistry::getReturn('db_fetch_assoc_rows', array());
+            $index = (int) FaStubRegistry::getReturn('db_fetch_assoc_index', 0);
+            FaStubRegistry::setReturn('db_fetch_assoc_index', $index + 1);
+
+            return $rows[$index] ?? false;
+        }
+    }
+
     if (!function_exists(__NAMESPACE__ . '\\add_cust_allocation')) {
         /**
          * Allocate a customer payment against an invoice.

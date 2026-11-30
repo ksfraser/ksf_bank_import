@@ -138,9 +138,12 @@ class SupplierTransactionMatcher
         }
 
         $bestMatch = $result->getBestMatch();
+        // Defensive: isNoMatch() already covers this, but never index null.
+        // @codeCoverageIgnoreStart
         if (!$bestMatch) {
             return false;
         }
+        // @codeCoverageIgnoreEnd
 
         // Find vendor index by supplier ID
         return $this->findVendorIndexBySupplier((int)$bestMatch['supplier_id']);

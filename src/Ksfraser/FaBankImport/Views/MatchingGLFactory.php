@@ -12,13 +12,33 @@ use Ksfraser\HTML\HtmlElementInterface;
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
  */
 
-class MatchingGLFactory
+class MatchingGLFactory implements HtmlElementInterface
 {
+	/** @var mixed */
+	protected $lineItem;
+
 	/**
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
 	 */
 	function __construct( $bi_lineitem )
 	{
+		$this->lineItem = $bi_lineitem;
+	}
+
+	/**
+ * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+	 */
+	public function getHtml(): string
+	{
+		return '';
+	}
+
+	/**
+ * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+	 */
+	public function toHtml(): void
+	{
+		echo $this->getHtml();
 	}
 }
 

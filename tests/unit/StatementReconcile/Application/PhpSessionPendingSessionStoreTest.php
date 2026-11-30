@@ -30,6 +30,10 @@ class PhpSessionPendingSessionStoreTest extends TestCase
      */
     public function testStoreAndLoad(): void
     {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
         $store = new PhpSessionPendingSessionStore();
         $data  = ['ocr_id' => 42, 'statement_ocr' => 'foo'];
 

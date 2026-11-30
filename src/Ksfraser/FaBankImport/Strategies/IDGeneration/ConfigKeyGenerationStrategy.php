@@ -75,14 +75,11 @@ final class ConfigKeyGenerationStrategy implements IDGenerationStrategy
         $hash = substr(sha1($detectedAccount), 0, self::HASH_LENGTH);
 
         // Remove whitespace while preserving structure
-        $normalized = preg_replace('/\s+/', '', $detectedAccount);
-        if ($normalized === null) {
-            $normalized = $detectedAccount;
-        }
+        $normalized = (string) preg_replace('/\s+/', '', $detectedAccount);
 
         // Sanitize to valid characters
-        $sanitized = preg_replace('/[^A-Za-z0-9_-]/', '_', $normalized);
-        if ($sanitized === null || $sanitized === '') {
+        $sanitized = (string) preg_replace('/[^A-Za-z0-9_-]/', '_', $normalized);
+        if ($sanitized === '') {
             $sanitized = 'acct';
         }
 
@@ -91,10 +88,7 @@ final class ConfigKeyGenerationStrategy implements IDGenerationStrategy
         $suffix = '.' . $hash;
 
         // Calculate max length for sanitized portion
-        $maxSanitizedLen = self::MAX_KEY_LENGTH - strlen($prefix) - strlen($suffix);
-        if ($maxSanitizedLen < 1) {
-            $maxSanitizedLen = 1;
-        }
+        $maxSanitizedLen = max(1, self::MAX_KEY_LENGTH - strlen($prefix) - strlen($suffix));
 
         // Truncate if needed
         if (strlen($sanitized) > $maxSanitizedLen) {

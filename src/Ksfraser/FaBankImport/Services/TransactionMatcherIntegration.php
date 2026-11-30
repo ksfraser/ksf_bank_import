@@ -47,6 +47,8 @@ use SplFileInfo;
  */
 final class TransactionMatcherIntegration
 {
+    private const DEFAULT_MIN_CONFIDENCE_THRESHOLD = 50;
+
     /**
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      * Match a transaction against all partner types (suppliers, customers, bank accounts)
@@ -144,8 +146,8 @@ final class TransactionMatcherIntegration
             return null;
         }
 
-        $supplierType = defined('PT_SUPPLIER') ? (int)PT_SUPPLIER : 1;
-        $customerType = defined('PT_CUSTOMER') ? (int)PT_CUSTOMER : 2;
+        $supplierType = defined('PT_SUPPLIER') ? (string)PT_SUPPLIER : '1';
+        $customerType = defined('PT_CUSTOMER') ? (string)PT_CUSTOMER : '2';
 
         $sql = "SELECT partner_type, COUNT(*) AS c
                 FROM " . TB_PREF . "bi_partners_data
@@ -161,7 +163,7 @@ final class TransactionMatcherIntegration
         ];
 
         while ($row = db_fetch_assoc($result)) {
-            $ptype = (int)($row['partner_type'] ?? 0);
+            $ptype = (string)($row['partner_type'] ?? '');
             $counts[$ptype] = (int)($row['c'] ?? 0);
         }
 
@@ -423,7 +425,7 @@ final class TransactionMatcherIntegration
         return new VendorCandidate(
             partnerId: (int)$row['supplier_id'],
             partnerName: (string)$row['supp_name'],
-            partnerType: 'SP',
+            partnerType: 1,
             partnerAccount: (string)($row['supp_account_no'] ?? '')
         );
     }
@@ -558,7 +560,7 @@ final class TransactionMatcherIntegration
                 'partner_type' => $results['best_match']->getPartnerType(),
                 'score' => (int)$results['best_match']->getScore(),
                 'confidence_percent' => (int)$results['best_match']->getScore() . '%',
-                'meets_threshold' => $results['best_match']->meetsThreshold()
+                'meets_threshold' => $results['best_match']->meetsThreshold(self::DEFAULT_MIN_CONFIDENCE_THRESHOLD)
             ] : null,
             'supplier_matches' => $this->formatMatchesByType($results['supplier'] ?? []),
             'customer_matches' => $this->formatMatchesByType($results['customer'] ?? []),
@@ -585,7 +587,7 @@ final class TransactionMatcherIntegration
                     'partner_name' => htmlspecialchars($match->getPartnerName()),
                     'score' => (int)$match->getScore(),
                     'confidence_percent' => (int)$match->getScore() . '%',
-                    'meets_threshold' => $match->meetsThreshold()
+                    'meets_threshold' => $match->meetsThreshold(self::DEFAULT_MIN_CONFIDENCE_THRESHOLD)
                 ];
             },
             $matches

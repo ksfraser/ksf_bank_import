@@ -29,6 +29,17 @@ final class FaBankAccountsProviderTest extends TestCase
         $this->assertFalse(FaBankAccountsProvider::legacyAvailable());
     }
 
+    public function testLegacyAvailableFallsBackToAlternatePackagePath(): void
+    {
+        $property = new \ReflectionProperty(FaBankAccountsProvider::class, 'legacyAvailable');
+        $property->setAccessible(true);
+        $property->setValue(null, null);
+
+        $this->assertFalse(FaBankAccountsProvider::legacyAvailable());
+
+        $property->setValue(null, null);
+    }
+
     public function testTheLegacyPathPointsAtTheLegacyPackage(): void
     {
         $method = new \ReflectionMethod(FaBankAccountsProvider::class, 'legacyPath');

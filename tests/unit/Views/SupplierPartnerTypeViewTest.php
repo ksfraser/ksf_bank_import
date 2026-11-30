@@ -110,6 +110,30 @@ class SupplierPartnerTypeViewTest extends TestCase
     /**
      * @covers ::getHtml
      */
+    public function testGetHtmlSkipsSuppliersWithoutAnId(): void
+    {
+        $provider = $this->createMock(SupplierDataProvider::class);
+        $provider->method('getPartners')->willReturn([
+            ['supp_name' => 'Missing Id'],
+            ['supplier_id' => 5, 'supp_name' => 'Supplier Five'],
+        ]);
+
+        $view = new \Ksfraser\FaBankImport\Views\SupplierPartnerTypeView(
+            1,
+            'TEST-ACCOUNT',
+            $provider,
+            null,
+            $this->partnerMatcher
+        );
+
+        $html = $view->getHtml();
+        $this->assertStringNotContainsString('Missing Id', $html);
+        $this->assertStringContainsString('Supplier Five', $html);
+    }
+
+    /**
+     * @covers ::getHtml
+     */
     public function testGetHtmlContainsSupplierOptions(): void
     {
         $view = $this->createView();

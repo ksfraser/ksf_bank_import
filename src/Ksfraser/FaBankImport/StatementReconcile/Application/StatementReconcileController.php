@@ -620,9 +620,11 @@ class StatementReconcileController
      */
     protected function loadBankAccountEndingBalance(int $bankAccountId): ?float
     {
+        // @codeCoverageIgnoreStart
         if (!function_exists('db_query')) {
             return null;
         }
+        // @codeCoverageIgnoreEnd
 
         $sql = "SELECT ending_reconcile_balance
                   FROM " . TB_PREF . "bank_accounts

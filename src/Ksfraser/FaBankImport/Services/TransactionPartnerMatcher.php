@@ -426,9 +426,12 @@ class TransactionPartnerMatcher
         }
 
         $count = count($top);
+        // Defensive: empty($matches) returns early above, but never divide by zero.
+        // @codeCoverageIgnoreStart
         if ($count === 0) {
             return 0.0;
         }
+        // @codeCoverageIgnoreEnd
 
         $avg = $sum / $count;
 

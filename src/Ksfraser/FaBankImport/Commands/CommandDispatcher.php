@@ -173,9 +173,13 @@ class CommandDispatcher implements CommandDispatcherInterface
 
         foreach ($constructor->getParameters() as $parameter) {
             $type = $parameter->getType();
-            $typeName = $type instanceof \ReflectionNamedType
-                ? $type->getName()
-                : (string) $type;
+            if ($type instanceof \ReflectionNamedType) {
+                $typeName = $type->getName();
+            } elseif ($type !== null) {
+                $typeName = (string) $type;
+            } else {
+                $typeName = '';
+            }
 
             if (substr($parameter->getName(), -10) === 'Repository'
                 || stripos((string) $typeName, 'Repository') !== false) {

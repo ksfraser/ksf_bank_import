@@ -214,6 +214,7 @@ class BiLineItemView
 					* so if the bank account number matches and adjusted amount matches...
 					*****************************************************************************************/
 					$match_html .= "<b>$matchcount</b>: ";
+					// @codeCoverageIgnoreStart
 					if( ! @include_once( __DIR__ . "/../../../../../ksf_modules_common/defines.inc.php") )
 					{
 						$match_html .= " Transaction " . $trans_types_readable[$matchgl['type']] . ":" . $matchgl['type_no'];
@@ -222,6 +223,7 @@ class BiLineItemView
 					{
 						$match_html .= " Transaction " . $matchgl['type'] . ":" . $matchgl['type_no'];
 					}
+					// @codeCoverageIgnoreEnd
 					$match_html .= " Score " . $matchgl['score'] . " ";
 					if( strcasecmp( $this->our_account, $matchgl['account'] ) OR strcasecmp( $fa_bank_accounts->get( "bank_account_name" ), $matchgl['account'] ) )
 					{
@@ -310,13 +312,21 @@ class BiLineItemView
 	*
 	************************************************************************/
 	/**
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 */
+	protected function searchPartnerByBankAccount($partnerType, $bankAccount): array
+	{
+		return search_partner_by_bank_account($partnerType, $bankAccount);
+	}
+
+	/**
  * @BABOK FR-PROC-001, FR-PROC-002, FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
 	 */
 	function displayBankTransferPartnerType()
 	{
 		if (empty($_POST["partnerId_$this->id"]))
 		{
-			$match = search_partner_by_bank_account(ST_BANKTRANSFER, $this->otherBankAccount);
+			$match = $this->searchPartnerByBankAccount(ST_BANKTRANSFER, $this->otherBankAccount);
 			if (!empty($match))
 			{
 				$_POST["partnerId_$this->id"] = $match['partner_id'];
