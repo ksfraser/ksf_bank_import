@@ -55,6 +55,10 @@
             <file>./src/Ksfraser/FaBankImport/Controllers/BiLineItemController.php</file>
             <file>./src/Ksfraser/FaBankImport/Controller/BiLineItemController.php</file>
             <file>./src/Ksfraser/FaBankImport/class.bi_transactions.copilot.php</file>
+            <!-- Procedural FA entry/bootstrap scripts: they run inside a live
+                 FrontAccounting request, not as unit-testable classes. -->
+            <file>./src/Ksfraser/FaBankImport/import_statements.php</file>
+            <file>./src/Ksfraser/FaBankImport/command_bootstrap.php</file>
         </exclude>
         <report>
             <html outputDirectory="coverage"/>
