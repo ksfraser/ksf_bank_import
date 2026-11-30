@@ -53,7 +53,7 @@ class TransactionService
         return $this->repository->update($id, ['status' => 'processed']);
     }
 
-            /** @BABOK RTM: BR-001 / ARCH-001 / FR-001 / FR-015 / TC-011-A / TC-011-B / TC-011-C*/
+            /** @BABOK RTM: BR-001 / ARCH-001 / FR-001 / TC-011-A / TC-011-B / TC-011-C*/
     /**
      * Direction flips are owned by ToggleDebitCreditCommand (FR-PROC-011):
      * the service only resolves the row, the command performs the flip.

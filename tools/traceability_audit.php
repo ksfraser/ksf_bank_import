@@ -107,6 +107,9 @@ if ($scopeOption === 'legacy') {
         if (strpos($file->getPathname(), '/tests/') !== false) {
             continue; // test code is not production code (same rule as phpunit.xml)
         }
+        if (strpos($file->getPathname(), '/archived/') !== false) {
+            continue; // archived library snapshots are not production code
+        }
         $scanFiles[] = $file->getPathname();
     }
 }

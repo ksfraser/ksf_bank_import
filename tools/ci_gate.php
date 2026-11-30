@@ -46,6 +46,11 @@ foreach ($it as $file) {
     if (strpos($file->getPathname(), '/tests/') !== false) {
         continue;
     }
+    // Archived library snapshots are not production code; same rule as
+    // TraceabilityAuditTest and the PHPUnit suite.
+    if (strpos($file->getPathname(), '/archived/') !== false) {
+        continue;
+    }
     $files[] = $file->getPathname();
 }
 sort($files);
