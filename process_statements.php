@@ -93,6 +93,8 @@ include_once($path_to_root . "/includes/data_checks.inc");
 
 include_once($path_to_root . "/modules/bank_import/includes/includes.inc");
 include_once($path_to_root . "/modules/bank_import/includes/pdata.inc");
+require_once __DIR__ . '/includes/logging.inc';
+require_once __DIR__ . '/includes/module_menu.inc';
 
 //20240316
 //	QE is working.
@@ -147,9 +149,7 @@ $js .= "<script>function preserveSubmit(sel){try{var f=sel.form; if(!f) return; 
 page(_($help_context = "Bank Transactions"), @$_GET['popup'], false, "", $js);
 
 
-	include_once __DIR__ . "/Views/module_menu_view.php"; // Include the ModuleMenuView class
-    	$menu = new \Views\ModuleMenuView();
-    	$menu->renderMenu(); // Render the module menu
+	bank_import_render_module_menu(__DIR__);
 
 // REFACTOR STEP 1 COMPLETE: Replaced hardcoded array with PartnerTypeConstants::getAll()
 // Previous code (array) replaced by PartnerTypeConstants class - See commit/PR for details
@@ -169,9 +169,17 @@ include_once($path_to_root . "/modules/ksf_modules_common/defines.inc.php");	//$
 require_once(__DIR__ . '/class.bank_import_controller.php');
 	try {
 		$bi_controller = new bank_import_controller();	//no vars for constructor.
-	} catch( Exception $e )
-	{	
-		display_error( __LINE__ . "::" . print_r( $e, true ) );
+	} catch( Throwable $e )
+	{
+		display_error(_('The Bank Import controller could not be started. Check the module log for details.'));
+		bank_import_log('error', 'Bank Import controller failed to start', [
+			'exception' => get_class($e),
+			'message' => $e->getMessage(),
+			'file' => $e->getFile(),
+			'line' => $e->getLine(),
+		]);
+		end_page();
+		return;
 	}
 
 
@@ -224,7 +232,7 @@ if (isset($_POST['AddVendor']))
 if (isset($_POST['ToggleTransaction'])) 
 {
 	$bi_controller->toggleDebitCredit();
-	display_notification( __LINE__ . "::" .  print_r( $_POST, true ));
+	bank_import_display_debug('ToggleTransaction submitted', ['post' => $_POST]);
 }
 /*----------------------------------------------------------------------------------------------*/
 /*-------------------Process Both Sides of Paired Bank Transfer---------------------------------*/
@@ -310,13 +318,23 @@ if ( isset( $_POST['ProcessTransaction'] ) ) {
 				//Setting internal so we can refactor further later to use Object rather than Array
         			//$trz = $bit->get_transaction( $tid, true );
 
-			//check bank account
-			$our_account = fa_get_bank_account_by_number($trz['our_account']);
-			if (empty($our_account)) 
-			{
+			if (empty($trz)) {
 				$Ajax->activate('doc_tbl');
-				display_error(  __FILE__ . "::" . __LINE__ . "::" . ' the bank account <b>'.$trz['our_account'].'</b> is not defined in Bank Accounts');
+				display_error(_('The selected bank transaction could not be loaded.'));
+				bank_import_log('error', 'Bank transaction not found', ['transaction_id' => $tid]);
 				$error = 1;
+			} else {
+				//check bank account
+				$our_account = fa_get_bank_account_by_number($trz['our_account']);
+				if (empty($our_account)) {
+					$Ajax->activate('doc_tbl');
+					display_error(sprintf(_('Bank account %s is not defined in Bank Accounts.'), $trz['our_account']));
+					bank_import_log('warning', 'Bank account not defined', [
+						'transaction_id' => $tid,
+						'account' => $trz['our_account'],
+					]);
+					$error = 1;
+				}
 			}
 		}
 		if (!$error) {

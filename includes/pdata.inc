@@ -53,12 +53,12 @@ function set_partner_data($partner_id, $partner_type, $partner_detail_id, $data)
 {
 	$arr = get_partner_data( $partner_id, $partner_type, $partner_detail_id );
 //	display_notification( __FILE__ . "::" . __LINE__ . ":" . print_r( $arr, true ) );
-	if( count( $arr ) > 0 )
+	if( is_array( $arr ) && count( $arr ) > 0 )
 	{
 		if( $arr['data'] == $data )
 		{
 			//no update needed
-			return;
+			return true;
 		}
 		else
 		{
@@ -66,7 +66,7 @@ function set_partner_data($partner_id, $partner_type, $partner_detail_id, $data)
 			if( $match['partner_id'] == $partner_id )
 			{
 				//already there
-				return;
+				return true;
 			}
 			//We need to update the record.
 		}
@@ -80,6 +80,7 @@ function set_partner_data($partner_id, $partner_type, $partner_detail_id, $data)
 //    display_notification($sql);
     db_query($sql, 'Could not update partner');
 
+    return true;
 }
 
 /**//********************************************************

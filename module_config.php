@@ -14,9 +14,21 @@ $path_to_root = "../..";
 
 include($path_to_root . "/includes/session.inc");
 include($path_to_root . "/includes/ui.inc");
+require_once __DIR__ . '/includes/logging.inc';
+require_once __DIR__ . '/includes/module_menu.inc';
+
+$configServiceFile = __DIR__ . '/src/Ksfraser/FaBankImport/Config/ConfigService.php';
+if (!is_file($configServiceFile)) {
+    page(_($help_context = "Bank Import Configuration"));
+    bank_import_render_module_menu(__DIR__);
+    display_error(_('The Bank Import configuration service is not installed. Run composer install and redeploy the module.'));
+    bank_import_log('error', 'ConfigService.php is missing', ['path' => $configServiceFile]);
+    end_page();
+    return;
+}
 
 // Load configuration service
-require_once __DIR__ . '/src/Ksfraser/FaBankImport/Config/ConfigService.php';
+require_once $configServiceFile;
 require_once __DIR__ . '/src/Ksfraser/FaBankImport/Repository/ConfigRepositoryInterface.php';
 require_once __DIR__ . '/src/Ksfraser/FaBankImport/Repository/DatabaseConfigRepository.php';
 
@@ -24,13 +36,22 @@ use Ksfraser\FaBankImport\Config\ConfigService;
 
 page(_($help_context = "Bank Import Configuration"));
 
-// Include module menu
-include_once __DIR__ . "/Views/module_menu_view.php";
-$menu = new \Views\ModuleMenuView();
-$menu->renderMenu();
+bank_import_render_module_menu(__DIR__);
 
 // Initialize configuration service
-$configService = ConfigService::getInstance();
+try {
+    $configService = ConfigService::getInstance();
+} catch (Throwable $e) {
+    display_error(_('The Bank Import configuration service could not be started. Check the module log for details.'));
+    bank_import_log('error', 'ConfigService failed to start', [
+        'exception' => get_class($e),
+        'message' => $e->getMessage(),
+        'file' => $e->getFile(),
+        'line' => $e->getLine(),
+    ]);
+    end_page();
+    return;
+}
 
 // Handle form submission
 if (isset($_POST['save_config'])) {

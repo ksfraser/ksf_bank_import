@@ -19,18 +19,20 @@ include_once($path_to_root . "/includes/ui.inc");
 include_once($path_to_root . "/modules/bank_import/includes/banking.php");
 include_once($path_to_root . "/modules/bank_import/includes/parsers.inc");
 require_once 'includes/qfx_parser.php';
+require_once __DIR__ . '/includes/logging.inc';
+require_once __DIR__ . '/includes/module_menu.inc';
 require_once __DIR__ . '/src/Ksfraser/FaBankImport/Support/ExceptionDisplayNotifier.php';
 
-// Emergency error handler for blank screen debugging
+// Record uncaught fatals through the shared logger so the UI is not the log.
 register_shutdown_function(function() {
     $error = error_get_last();
-    if ($error && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
-        $log = __DIR__ . '/debug_import.log';
-        $msg = "\n*** FATAL ERROR ***\n";
-        $msg .= "Type: " . $error['type'] . "\n";
-        $msg .= "Message: " . $error['message'] . "\n";
-        $msg .= "File: " . $error['file'] . ":" . $error['line'] . "\n";
-        file_put_contents($log, $msg, FILE_APPEND);
+    if ($error && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        $context = array(
+            'type' => $error['type'],
+            'file' => $error['file'],
+            'line' => $error['line'],
+        );
+        bank_import_log('critical', $error['message'], $context);
     }
 });
 
@@ -43,9 +45,7 @@ use Ksfraser\FaBankImport\ValueObject\FileInfo;
 
 page(_($help_context = "Import Bank Statement"));
 
-        include_once "Views/module_menu_view.php"; // Include the ModuleMenuView class
-        $menu = new \Views\ModuleMenuView();
-        $menu->renderMenu(); // Render the module menu
+bank_import_render_module_menu(__DIR__);
 
 function import_statements() {
     start_table(TABLESTYLE);
@@ -54,18 +54,62 @@ function import_statements() {
 
     echo '<pre>';
 /** 20250716 add in capability to import multiple files at once **/
+    if (empty($_SESSION['multistatements'])) {
+        display_error(_('There are no parsed statements to import. Upload a statement file first.'));
+        echo '</pre>';
+        echo "</pre></td>";
+        end_row();
+        start_row();
+        echo '<td>';
+        submit_center_first('goback', 'Go back');
+        echo '</td>';
+        end_row();
+        end_table(1);
+        hidden('parser', isset($_POST['parser']) ? $_POST['parser'] : '');
+        return;
+    }
+
     $multistatements = unserialize($_SESSION['multistatements']);
+    if (!is_array($multistatements)) {
+        display_error(_('The parsed statement session data is invalid. Upload the file again.'));
+        echo '</pre>';
+        echo "</pre></td>";
+        end_row();
+        start_row();
+        echo '<td>';
+        submit_center_first('goback', 'Go back');
+        echo '</td>';
+        end_row();
+        end_table(1);
+        hidden('parser', isset($_POST['parser']) ? $_POST['parser'] : '');
+        return;
+    }
+
     // Mantis #2708: Get uploaded file IDs from session
     $uploaded_file_ids = isset($_SESSION['uploaded_file_ids']) ? $_SESSION['uploaded_file_ids'] : array();
-    
+
 	foreach( $multistatements as $file_index => $statements )
 	{
 	    // Get file ID for this set of statements
 	    $file_id = isset($uploaded_file_ids[$file_index]) ? $uploaded_file_ids[$file_index] : null;
-	    
+
+	    if (!is_array($statements)) {
+	        display_error(sprintf(_('Statement group %s is invalid and was skipped.'), (string) $file_index));
+	        continue;
+	    }
+
 	    foreach($statements as $id => $smt) {
-		echo "importing statement {$smt->statementId} ...";
-		echo importStatement($smt, $file_id);  // Pass file_id
+		echo "importing statement " . htmlspecialchars((string) $smt->statementId) . " ...";
+		try {
+			echo importStatement($smt, $file_id);  // Pass file_id
+		} catch (\Throwable $e) {
+			display_error(sprintf(_('Statement %s could not be imported: %s'), (string) $smt->statementId, $e->getMessage()));
+			bank_import_log('error', 'Statement import failed', array(
+				'statement_id' => $smt->statementId,
+				'file_id' => $file_id,
+				'error' => $e->getMessage(),
+			));
+		}
 		echo "\n";
 	    }
 	}
@@ -78,7 +122,7 @@ function import_statements() {
     echo '</td>';
     end_row();
     end_table(1);
-    hidden('parser', $_POST['parser']);
+    hidden('parser', isset($_POST['parser']) ? $_POST['parser'] : '');
 }
 
 /**//*******************************************************
@@ -104,19 +148,18 @@ function importStatement($smt, $file_id = null)
 
 	if( ! $exists )
 	{
-		//display_notification( __FILE__ . "::" . __LINE__ . ":: Statement Doesn't Exist.  Inserting" );
 		$sql = $bis->hand_insert_sql();
-		$res = db_query($sql, "could not insert transaction");
-    		$smt_id = db_insert_id();
+		$res = db_query($sql, "could not insert statement");
+		if ($res === false) {
+			throw new \RuntimeException(sprintf(_('Could not insert statement %s.'), (string) $smt->statementId));
+		}
+		$smt_id = db_insert_id();
 		$bis->set( "id", $smt_id );
-//20250716 Remove logging of insertion
-		//display_notification( __FILE__ . "::" . __LINE__ . "Inserted Statement $smt_id" );
     		$message .= "new, imported";
 	} else 
 	{
-		//display_notification( __FILE__ . "::" . __LINE__ . "Statement Exists.  Updating" );
 		$bis->update_statement();
-		display_notification( "Updated Statement $smt->statementId " );
+		display_notification( sprintf(_('Updated statement %s.'), (string) $smt->statementId) );
     		$message .= "existing, updated";
 	}
 	$smt_id = $bis->get( "id" );
@@ -138,66 +181,65 @@ function importStatement($smt, $file_id = null)
 /** Moving to Namespaces **/
 	require_once( 'class.bi_transactions.php' );
 /**/
-	foreach($smt->transactions as $id => $t) 
+	$transactions = isset($smt->transactions) && is_array($smt->transactions) ? $smt->transactions : array();
+
+	foreach($transactions as $id => $t) 
 	{
-		display_notification(  "Processing transaction" );
-		//display_notification( __FILE__ . "::" . __LINE__ . "Processing transaction" );
 		set_time_limit( 0 );	//Don't time out in php.  Apache might still kill us...
 		try {
-			unset( $bit );
-			try 
+			$bit = new bi_transactions_model();
+		} catch (\Throwable $e) {
+			display_error(sprintf(_('Could not prepare transaction %s: %s'), (string) $id, $e->getMessage()));
+			bank_import_log('error', 'Transaction init failed', array(
+				'statement_id' => $smt->statementId,
+				'transaction_index' => $id,
+				'error' => $e->getMessage(),
+			));
+			continue;
+		}
+
+		try {
+			$bit->trz2obj( $t );
+			$bit->set( "smt_id", $smt_id );
+			$dupe = $bit->trans_exists();
+			if( $dupe )
 			{
-/** Moving to namespaces */
-				$bit = new bi_transactions_model();
-/**
-				$bit = new BiTransactions();
-*/
-			} catch( \Throwable $e )
-			{
-				display_error( __FILE__ . "::" . __LINE__ . print_r( $e, true ) );
+				$dupecount++;
 			}
-		} catch( \Throwable $e )
-		{
-			\Ksfraser\FaBankImport\Support\ExceptionDisplayNotifier::notify($e, __FILE__, __LINE__, 'import transaction init');
-		}
-		$bit->trz2obj( $t );
-		$bit->set( "smt_id", $smt_id );
-		$dupe = $bit->trans_exists();
-		if( $dupe )
-		{
-//20250716 Remove logging of existing (dupe)
-			//display_notification( __FILE__ . "::" . __LINE__ . " Transaction Exists for statement: $smt_id:" . $bit->get( "accountName" ) );
-			//display_notification( __FILE__ . "::" . __LINE__ . " Transaction Exists for statement: $smt_id::" . print_r( $bit, true ) );
-			$dupecount++;
-/**
- * Mantis 2948
- * Don't re-insert duplicate.
- * Update in certain cases.  Handled within bi_transactions_model
- */
-			//trans_exists sets the variables out of the DB
-			/*
-			  if( $bit->update( $t ) )
-			  {
-				$dupeupdated++;
-			  }
-			*/
-			
-/* ! 2948 */
-		}
-		else
-		{
-			$sql = $bit->hand_insert_sql();
-			$res = db_query($sql, "could not insert transaction");
-			$t_id = db_insert_id();
-//20250716 Remove logging of insertion
-			//display_notification( __FILE__ . "::" . __LINE__ . " Inserted transaction: $t_id " );
-			$newinserted++;
+			else
+			{
+				$sql = $bit->hand_insert_sql();
+				$res = db_query($sql, "could not insert transaction");
+				if ($res === false) {
+					display_error(sprintf(_('Could not insert one transaction for statement %s.'), (string) $smt->statementId));
+					bank_import_log('error', 'Transaction insert failed', array(
+						'statement_id' => $smt->statementId,
+						'transaction_index' => $id,
+						'error' => db_error(),
+					));
+					continue;
+				}
+				db_insert_id();
+				$newinserted++;
+			}
+		} catch (\Throwable $e) {
+			display_error(sprintf(_('Could not import transaction %s: %s'), (string) $id, $e->getMessage()));
+			bank_import_log('error', 'Transaction import failed', array(
+				'statement_id' => $smt->statementId,
+				'transaction_index' => $id,
+				'error' => $e->getMessage(),
+			));
 		}
 	}	//foreach statement
-	$message .= ' ' . count($smt->transactions) . ' transactions';
-			display_notification( __FILE__ . "::" . __LINE__ . " Inserted transactions: $newinserted " );
-			display_notification( __FILE__ . "::" . __LINE__ . " Duplicates Total: $dupecount " );
-			display_notification( __FILE__ . "::" . __LINE__ . " Updated Duplicates: $dupeupdated " );
+	$message .= ' ' . count($transactions) . ' transactions';
+	display_notification(sprintf(
+		_('Statement %1$s: %2$d transaction(s); %3$d inserted; %4$d duplicate(s); %5$d updated duplicate(s).'),
+		(string) $smt->statementId,
+		count($transactions),
+		$newinserted,
+		$dupecount,
+		$dupeupdated
+	));
 	return $message;
 /* */
 }	//import_statement fc
@@ -284,12 +326,23 @@ function parse_uploaded_files() {
     echo "<td width=100%><pre>\n";
 
     // Mantis #2708: Initialize file upload service (Phase 2 refactored)
-    $uploadService = FileUploadService::create();
+    try {
+        $uploadService = FileUploadService::create();
+    } catch (\Throwable $e) {
+        display_error(_('The upload service is unavailable. See the bank import log for details.'));
+        bank_import_log('error', 'Upload service init failed', array('error' => $e->getMessage()));
+        return;
+    }
     $uploaded_file_ids = [];
     $has_blocked_duplicates = false;  // Track if any files were blocked
 
     // initialize parser class
     $parserClass = $_POST['parser'] . '_parser';
+    if (!class_exists($parserClass)) {
+        display_error(sprintf(_('The selected parser "%s" is unavailable.'), (string) $_POST['parser']));
+        bank_import_log('warning', 'Parser class not found', array('parser' => $_POST['parser'], 'class' => $parserClass));
+        return;
+    }
     $parser = new $parserClass;
 
     //prepare static data for parser
@@ -327,8 +380,6 @@ function parse_uploaded_files() {
 		} else {
 		    $static_data['account_type'] = "CHECKING";  // Default bank account
 		}
-		display_notification( __FILE__ . "::" . __LINE__ . "  Converted account_type from $account_type_numeric to {$static_data['account_type']}" );
-		
 		$static_data['account_name'] = $bank_account['bank_account_name'];
 		$static_data['bank_charge_act'] = $bank_account['bank_charge_act'];
 		//$static_data['raw'] = $bank_account;
@@ -336,31 +387,25 @@ function parse_uploaded_files() {
 	}
     }
 
-    // EMERGENCY DEBUG: Log to file for blank screen issues
-    $debug_log = __DIR__ . '/debug_import.log';
-    $log_msg = "\n\n=== " . date('Y-m-d H:i:s') . " ===\n";
-    $log_msg .= "Function: parse_uploaded_files\n";
-    $log_msg .= "Parser: " . $_POST['parser'] . "\n";
-    $log_msg .= "Files count: " . count($_FILES['files']['name']) . "\n";
-    $log_msg .= "PHP Version: " . phpversion() . "\n";
-    $log_msg .= "Error Reporting: " . error_reporting() . "\n";
-    $log_msg .= "Display Errors: " . ini_get('display_errors') . "\n";
-    file_put_contents($debug_log, $log_msg, FILE_APPEND);
-    
+    $fileNames = isset($_FILES['files']['name']) && is_array($_FILES['files']['name'])
+        ? $_FILES['files']['name']
+        : array();
+
+    bank_import_log('debug', 'Parsing uploaded files', array(
+        'parser' => $_POST['parser'],
+        'files' => count($fileNames),
+        'php_version' => phpversion(),
+    ));
+
     $smt_ok = 0;
     $trz_ok = 0;
     $smt_err = 0;
     $trz_err = 0;
 	$multistatements = array();
 
-    foreach($_FILES['files']['name'] as $id=>$fname) {
-    	file_put_contents($debug_log, "Processing file: $fname\n", FILE_APPEND);
-    	display_notification( __FILE__ . "::" . __LINE__ . "  Processing file `$fname` with format `{$_parsers[$_POST['parser']]['name']}`" );
-    	display_notification( __FILE__ . "::" . __LINE__ . "  File ID: $id, TMP: {$_FILES['files']['tmp_name'][$id]}, Size: {$_FILES['files']['size'][$id]}" );
-
+    foreach($fileNames as $id=>$fname) {
     	// Mantis #2708: Save uploaded file (Phase 2 refactored)
     	$bank_account_id = $selectedBankAccountId > 0 ? $selectedBankAccountId : null;
-    	display_notification( __FILE__ . "::" . __LINE__ . "  Bank account ID: $bank_account_id" );
     	$file_info_array = array(
     	    'name' => $_FILES['files']['name'][$id],
     	    'type' => $_FILES['files']['type'][$id],
@@ -420,48 +465,52 @@ function parse_uploaded_files() {
     	    }
     	    
 	    } catch (\Throwable $e) {
-    	    display_error("Failed to upload file '$fname': " . $e->getMessage());
-    	    display_error(__FILE__ . "::" . __LINE__ . " Stack trace: " . $e->getTraceAsString());
+    	    display_error(sprintf(_('Failed to upload file "%s": %s'), $fname, $e->getMessage()));
+    	    bank_import_log('error', 'File upload failed', array(
+    	    	'file' => $fname,
+    	    	'error' => $e->getMessage(),
+    	    ));
     	    $smt_err++;
     	    continue;
     	}
     	
-    	display_notification( __FILE__ . "::" . __LINE__ . "  File upload successful, now reading content..." );
     	$content = file_get_contents($_FILES['files']['tmp_name'][$id]);
-    	display_notification( __FILE__ . "::" . __LINE__ . "  Content read: " . strlen($content) . " bytes" );
+    	if ($content === false) {
+    		display_error(sprintf(_('Could not read the uploaded file "%s".'), $fname));
+    		$smt_err++;
+    		continue;
+    	}
 
 	$bom = pack('CCC', 0xEF, 0xBB, 0xBF);
         if (strncmp($content, $bom, 3) === 0) {
             $content = substr($content, 3);
-            display_notification( __FILE__ . "::" . __LINE__ . "  BOM removed from content" );
         }
-        
-        display_notification( __FILE__ . "::" . __LINE__ . "  About to parse with debug=true..." );
-        display_notification( __FILE__ . "::" . __LINE__ . "  Static data: " . print_r($static_data, true) );
-        
-        file_put_contents($debug_log, "About to call parser->parse() for file: $fname\n", FILE_APPEND);
-        file_put_contents($debug_log, "Content length: " . strlen($content) . "\n", FILE_APPEND);
-        file_put_contents($debug_log, "Parser class: " . get_class($parser) . "\n", FILE_APPEND);
-        
+
+        bank_import_log('debug', 'Calling parser', array(
+            'file' => $fname,
+            'parser' => get_class($parser),
+            'bytes' => strlen($content),
+        ));
+
         try {
-            display_notification( __FILE__ . "::" . __LINE__ . "  Calling parser->parse()..." );
             $statements = $parser->parse($content, $static_data, $debug=true);
-            file_put_contents($debug_log, "Parse SUCCESS! Statements: " . count($statements) . "\n", FILE_APPEND);
-            display_notification( __FILE__ . "::" . __LINE__ . "  Parse complete! Statement count: " . count($statements) );
+            if (!is_array($statements)) {
+                throw new \RuntimeException(_('The parser returned an invalid result.'));
+            }
+            bank_import_log('debug', 'Parser completed', array(
+                'file' => $fname,
+                'statements' => count($statements),
+            ));
 		} catch (\Throwable $e) {
-            file_put_contents($debug_log, "EXCEPTION: " . $e->getMessage() . "\n", FILE_APPEND);
-            file_put_contents($debug_log, "File: " . $e->getFile() . ":" . $e->getLine() . "\n", FILE_APPEND);
-            display_error( __FILE__ . "::" . __LINE__ . "  PARSE EXCEPTION: " . $e->getMessage());
-            display_error( __FILE__ . "::" . __LINE__ . "  Stack trace: " . $e->getTraceAsString());
+            display_error(sprintf(_('Could not parse "%s": %s'), $fname, $e->getMessage()));
+            bank_import_log('error', 'Statement parse failed', array(
+                'file' => $fname,
+                'parser' => get_class($parser),
+                'error' => $e->getMessage(),
+                'file_line' => $e->getFile() . ':' . $e->getLine(),
+            ));
             $smt_err++;
             $statements = array();  // Empty array to avoid further errors
-		} catch (\Error $e) {
-            file_put_contents($debug_log, "ERROR (Fatal): " . $e->getMessage() . "\n", FILE_APPEND);
-            file_put_contents($debug_log, "File: " . $e->getFile() . ":" . $e->getLine() . "\n", FILE_APPEND);
-            display_error( __FILE__ . "::" . __LINE__ . "  PARSE ERROR (Fatal): " . $e->getMessage());
-            display_error( __FILE__ . "::" . __LINE__ . "  Stack trace: " . $e->getTraceAsString());
-            $smt_err++;
-            $statements = array();
         }
 
 	foreach ($statements as $smt) {
