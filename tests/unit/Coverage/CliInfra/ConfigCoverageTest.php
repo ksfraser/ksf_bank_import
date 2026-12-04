@@ -151,7 +151,7 @@ class ConfigCoverageTest extends TestCase
         $this->assertArrayHasKey('admin/dashboard', $routes);
         $this->assertSame('AdminController', $routes['admin/dashboard']['controller']);
         $this->assertSame(['auth', 'admin'], $routes['admin/dashboard']['middleware']);
-        $this->assertCount(4, $routes);
+        $this->assertCount(5, $routes);
     }
 
     public function testMonitoringConfiguration(): void

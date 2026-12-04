@@ -129,4 +129,58 @@ class AdminController extends AbstractController
             'threshold' => $threshold
         ]);
     }
+
+    /**
+     * Keyword weight configuration admin screen.
+     *
+     * GET: render the form with current field/position weights.
+     * POST: save updated weights to Config.
+     *
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     */
+    public function keywordWeights(): void
+    {
+        $config = Config::getInstance();
+        $message = null;
+
+        if ($this->request->isPost()) {
+            // Save field weights
+            $fieldKeys = ['merchant', 'category', 'memo', 'account', 'title', 'default'];
+            $fieldWeights = [];
+            foreach ($fieldKeys as $key) {
+                $val = (float) ($_POST['field_weight_' . $key] ?? 1.0);
+                $fieldWeights[$key] = $val;
+            }
+            $config->set('keyword_weights.fields', $fieldWeights);
+
+            // Save position weights
+            $positionWeights = [];
+            $positionWeights[0] = (float) ($_POST['position_weight_0'] ?? 1.0);
+            $positionWeights[1] = (float) ($_POST['position_weight_1'] ?? 1.0);
+            $positionWeights['default'] = (float) ($_POST['position_weight_default'] ?? 1.0);
+            $config->set('keyword_weights.positions', $positionWeights);
+
+            $message = 'Keyword weights saved.';
+        }
+
+        $currentFields = $config->get('keyword_weights.fields', [
+            'merchant' => 2.0,
+            'category' => 1.5,
+            'memo' => 1.0,
+            'account' => 1.0,
+            'title' => 1.0,
+            'default' => 1.0,
+        ]);
+        $currentPositions = $config->get('keyword_weights.positions', [
+            0 => 2.0,
+            1 => 1.5,
+            'default' => 1.0,
+        ]);
+
+        $this->render('admin/keyword_weights', [
+            'message' => $message,
+            'fields' => $currentFields,
+            'positions' => $currentPositions,
+        ]);
+    }
 }

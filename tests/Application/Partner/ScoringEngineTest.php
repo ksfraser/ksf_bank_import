@@ -4,6 +4,8 @@ namespace Ksfraser\FaBankImport\Tests\Application\Partner;
 
 use PHPUnit\Framework\TestCase;
 use Ksfraser\FaBankImport\Application\Partner\ScoringEngine;
+use Ksfraser\FaBankImport\Application\Partner\Keyword;
+use Ksfraser\Application\Config\Config;
 
 /**
  * Unit tests for ScoringEngine service
@@ -26,6 +28,21 @@ class ScoringEngineTest extends TestCase
     protected function setUp(): void
     {
         $this->engine = new ScoringEngine();
+        // Reset config to defaults for each test
+        $config = Config::getInstance();
+        $config->set('keyword_weights.fields', [
+            'merchant' => 2.0,
+            'category' => 1.5,
+            'memo' => 1.0,
+            'account' => 1.0,
+            'title' => 1.0,
+            'default' => 1.0,
+        ]);
+        $config->set('keyword_weights.positions', [
+            0 => 2.0,
+            1 => 1.5,
+            'default' => 1.0,
+        ]);
     }
     
     /**
@@ -71,26 +88,114 @@ class ScoringEngineTest extends TestCase
      */
     public function test_keyword_match_scoring(): void
     {
-        $keywords = ['Pre-Auth', 'Debit', 'Bank'];
-        $patternKeywords = ['Pre-Auth', 'Debit', 'Card'];
-        
+        $keywords = [
+            new Keyword('Pre-Auth'),
+            new Keyword('Debit'),
+            new Keyword('Bank'),
+        ];
+        $patternKeywords = [
+            new Keyword('Pre-Auth'),
+            new Keyword('Debit'),
+            new Keyword('Card'),
+        ];
+
         $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
-        
-        // 2 matches (Pre-Auth, Debit) * 10 = 20
-        $this->assertEquals(20, $score);
+
+        // 2 matches (Pre-Auth, Debit), each with default weight 1.0 = 2.0
+        $this->assertEqualsWithDelta(2.0, $score, 0.001);
     }
-    
+
     /**
      * Test keyword no-match scores 0
      */
     public function test_keyword_no_match(): void
     {
-        $keywords = ['Debit', 'Bank'];
-        $patternKeywords = ['Credit', 'Card'];
-        
+        $keywords = [
+            new Keyword('Debit'),
+            new Keyword('Bank'),
+        ];
+        $patternKeywords = [
+            new Keyword('Credit'),
+            new Keyword('Card'),
+        ];
+
         $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
-        
-        $this->assertEquals(0, $score);
+
+        $this->assertEquals(0.0, $score);
+    }
+
+    /**
+     * Test keyword field weighting: merchant field scores higher than memo
+     */
+    public function test_keyword_field_weighting(): void
+    {
+        // Set field weights: merchant=2.0, memo=1.0
+        Config::getInstance()->set('keyword_weights.fields.merchant', 2.0);
+        Config::getInstance()->set('keyword_weights.fields.memo', 1.0);
+        Config::getInstance()->set('keyword_weights.fields.default', 1.0);
+        Config::getInstance()->set('keyword_weights.positions.0', 1.0);
+        Config::getInstance()->set('keyword_weights.positions.default', 1.0);
+
+        $keywords = [
+            new Keyword('Pre-Auth', 'merchant'),  // weight = 2.0 × 1.0 = 2.0
+            new Keyword('Debit', 'memo'),         // weight = 1.0 × 1.0 = 1.0
+        ];
+        $patternKeywords = [
+            new Keyword('Pre-Auth'),
+            new Keyword('Debit'),
+        ];
+
+        $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
+
+        // Both match: 2.0 + 1.0 = 3.0
+        $this->assertEqualsWithDelta(3.0, $score, 0.001);
+    }
+
+    /**
+     * Test keyword position weighting: first word scores higher
+     */
+    public function test_keyword_position_weighting(): void
+    {
+        // Set position weights: position 0 = 2.0, position 1 = 1.0
+        Config::getInstance()->set('keyword_weights.fields.default', 1.0);
+        Config::getInstance()->set('keyword_weights.positions.0', 2.0);
+        Config::getInstance()->set('keyword_weights.positions.1', 1.0);
+        Config::getInstance()->set('keyword_weights.positions.default', 1.0);
+
+        $keywords = [
+            new Keyword('First', null, 0),   // weight = 1.0 × 2.0 = 2.0
+            new Keyword('Second', null, 1),  // weight = 1.0 × 1.0 = 1.0
+        ];
+        $patternKeywords = [
+            new Keyword('First'),
+            new Keyword('Second'),
+        ];
+
+        $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
+
+        // Both match: 2.0 + 1.0 = 3.0
+        $this->assertEqualsWithDelta(3.0, $score, 0.001);
+    }
+
+    /**
+     * Test keyword field weighting with default fallback for unknown field
+     */
+    public function test_keyword_field_weighting_default_fallback(): void
+    {
+        Config::getInstance()->set('keyword_weights.fields.default', 1.5);
+        Config::getInstance()->set('keyword_weights.positions.default', 1.0);
+
+        $keywords = [
+            new Keyword('Pre-Auth', 'unknown_field'),  // not in config, uses default 1.5
+        ];
+        $patternKeywords = [
+            new Keyword('Pre-Auth'),
+        ];
+
+        $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
+
+        // weight = 1.5 × 1.0 = 1.5
+        $this->assertEqualsWithDelta(1.5, $score, 0.001);
     }
     
     /**

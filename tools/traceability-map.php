@@ -529,6 +529,7 @@ return [
     'Ksfraser\\FaBankImport\\Services\\Rules\\RefundDetectionRule' => ['FR-VAL-004'],
     'Ksfraser\\FaBankImport\\Services\\Rules\\VendorNameMatchRule' => ['FR-VAL-004'],
     'Ksfraser\\FaBankImport\\Application\\Partner\\KeywordExtractor' => ['FR-VAL-004'],
+    'Ksfraser\\FaBankImport\\Application\\Partner\\Keyword' => ['FR-VAL-004'],
     'Ksfraser\\FaBankImport\\Application\\Partner\\PartnerDataService' => ['FR-PROC-002'],
     'Ksfraser\\FaBankImport\\Application\\Partner\\PartnerDataServiceInterface' => ['FR-PROC-002'],
     'Ksfraser\\FaBankImport\\Application\\Partner\\PartnerSearchService' => ['FR-PROC-002'],

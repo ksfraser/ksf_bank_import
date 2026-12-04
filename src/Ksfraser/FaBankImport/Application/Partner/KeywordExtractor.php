@@ -52,62 +52,77 @@ class KeywordExtractor
     private const MIN_KEYWORD_LENGTH = 3;
     
     /**
- * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      * Extract keywords from transaction description
      * 
      * Process:
      * 1. Extract known phrases (multi-word patterns)
-     * 2. Split text into words
+     * 2. Split text into words with position tracking
      * 3. Remove punctuation and filter stopwords
      * 4. Remove short words (< 3 chars)
-     * 5. Return deduplicated keyword array (phrases + individual words)
+     * 5. Return deduplicated Keyword[] with field and position metadata
      * 
-     * @param string $text Transaction description to extract from
-     * @return string[] Array of extracted keywords (deduplicated, no order)
+     * @param string $text    Transaction description to extract from
+     * @param string|null $field Source field name (merchant, category, memo, ...)
+     * @return Keyword[] Array of extracted Keyword objects (deduplicated)
      */
-    public function extract(string $text): array
+    public function extract(string $text, $field = null): array
     {
         if (empty(trim($text))) {
             return [];
         }
-        
+
         $keywords = [];
-        
-        // Step 1: Extract known phrases (but keep them in text too for word extraction)
+
+        // Step 1: Extract known phrases (track position of first word)
+        $wordList = preg_split('/[\s,;:()]+/', $text, -1, PREG_SPLIT_NO_EMPTY);
         foreach (self::KNOWN_PHRASES as $phrase) {
             if (stripos($text, $phrase) !== false) {
-                $keywords[$phrase] = true;
+                // Find the position of the phrase's first word in the word list
+                $phraseWords = preg_split('/[\s]+/', $phrase, -1, PREG_SPLIT_NO_EMPTY);
+                $firstWord = strtolower(preg_replace('/[^\w-]/u', '', $phraseWords[0]));
+                $position = null;
+                foreach ($wordList as $idx => $w) {
+                    if (strtolower(preg_replace('/[^\w-]/u', '', $w)) === $firstWord) {
+                        $position = $idx;
+                        break;
+                    }
+                }
+                $clean = preg_replace('/[^\w\s-]/u', '', $phrase);
+                if (strlen($clean) >= self::MIN_KEYWORD_LENGTH
+                    && !in_array(strtolower($clean), self::STOPWORDS, true)) {
+                    $keywords[$clean] = new Keyword($clean, $field, $position);
+                }
             }
         }
-        
-        // Step 2: Split text into words (don't remove phrases, extract individual words too)
-        $words = preg_split('/[\s,;:()]+/', $text, -1, PREG_SPLIT_NO_EMPTY);
-        
-        if (!$words) {
-            return array_keys($keywords);
+
+        // Step 2: Split text into words and process each with position
+        if (!$wordList) {
+            return array_values($keywords);
         }
-        
-        // Step 3: Process each word
-        foreach ($words as $word) {
+
+        foreach ($wordList as $position => $word) {
             // Remove punctuation and normalize
             $clean = preg_replace('/[^\w-]/u', '', $word);
-            
+
             // Skip if too short
             if (strlen($clean) < self::MIN_KEYWORD_LENGTH) {
                 continue;
             }
-            
+
             // Skip stopwords (case-insensitive)
             if (in_array(strtolower($clean), self::STOPWORDS, true)) {
                 continue;
             }
-            
-            // Add to keywords (using array to deduplicate)
-            $keywords[$clean] = true;
+
+            // Add to keywords (using array key to deduplicate by word)
+            if (!isset($keywords[$clean])) {
+                $keywords[$clean] = new Keyword($clean, $field, $position);
+            }
         }
-        
-        // Return deduped list, preserve original case
-        return array_keys($keywords);
+
+        // Return deduped list
+        return array_values($keywords);
     }
     
     /**

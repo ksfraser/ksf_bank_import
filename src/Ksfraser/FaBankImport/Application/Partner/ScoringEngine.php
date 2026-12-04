@@ -2,6 +2,8 @@
 
 namespace Ksfraser\FaBankImport\Application\Partner;
 
+use Ksfraser\Application\Config\Config;
+
 /**
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
 
@@ -65,19 +67,63 @@ class ScoringEngine
     }
     
     /**
- * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      * Calculate keyword match score
      * 
-     * Scores 10 points for each keyword overlap between transaction and pattern
+     * Scores each matched keyword by its computed weight (field_weight × position_weight)
+     * read from Config. Defaults to field=1.0, position=1.0 when not configured.
      * 
-     * @param array $keywords Transaction keywords
-     * @param array $patternKeywords Pattern keywords to match against
-     * @return float Count of matching keywords × 10
+     * @param Keyword[] $keywords       Search keywords
+     * @param Keyword[] $patternKeywords Pattern keywords to match against
+     * @return float Sum of matched keyword weights
      */
     public function calculateKeywordScore(array $keywords, array $patternKeywords): float
     {
-        $matches = count(array_intersect($keywords, $patternKeywords));
-        return $matches * self::KEYWORD_WEIGHT;
+        $config = Config::getInstance();
+        $fieldWeights = $config->get('keyword_weights.fields', [
+            'merchant' => 2.0,
+            'category' => 1.5,
+            'memo' => 1.0,
+            'account' => 1.0,
+            'title' => 1.0,
+            'default' => 1.0,
+        ]);
+        $positionWeights = $config->get('keyword_weights.positions', [
+            0 => 2.0,
+            1 => 1.5,
+            'default' => 1.0,
+        ]);
+
+        // Build a lookup of pattern keyword words (lowercased) for fast matching
+        $patternWords = [];
+        foreach ($patternKeywords as $pk) {
+            $patternWords[strtolower($pk->word)] = true;
+        }
+
+        $score = 0.0;
+        foreach ($keywords as $kw) {
+            if (isset($patternWords[strtolower($kw->word)])) {
+                // Resolve field weight
+                $fieldWeight = 1.0;
+                if ($kw->field !== null && isset($fieldWeights[$kw->field])) {
+                    $fieldWeight = (float) $fieldWeights[$kw->field];
+                } elseif (isset($fieldWeights['default'])) {
+                    $fieldWeight = (float) $fieldWeights['default'];
+                }
+
+                // Resolve position weight
+                $positionWeight = 1.0;
+                if ($kw->position !== null && isset($positionWeights[$kw->position])) {
+                    $positionWeight = (float) $positionWeights[$kw->position];
+                } elseif (isset($positionWeights['default'])) {
+                    $positionWeight = (float) $positionWeights['default'];
+                }
+
+                $score += $fieldWeight * $positionWeight * 10.0;
+            }
+        }
+
+        return $score;
     }
     
     /**

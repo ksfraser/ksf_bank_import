@@ -39,7 +39,8 @@ class MiscBranchesTest extends TestCase
     public function testKeywordExtractorReturnsPhrasesWhenNoWords(): void
     {
         $extractor = new KeywordExtractor();
-        $this->assertContains('Bank of Montreal', $extractor->extract('Bank of Montreal,'));
+        $result = $extractor->extract('Bank of Montreal,');
+        $this->assertContains('Bank of Montreal', array_column($result, 'word'));
         $this->assertSame(array(), $extractor->extract(','));
     }
 

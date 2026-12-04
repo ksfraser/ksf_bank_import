@@ -28,6 +28,21 @@ class Config
                 'enabled' => true,
                 'path' => __DIR__ . '/../../../../logs'
             ],
+            'keyword_weights' => [
+                'fields' => [
+                    'merchant' => 2.0,
+                    'category' => 1.5,
+                    'memo' => 1.0,
+                    'account' => 1.0,
+                    'title' => 1.0,
+                    'default' => 1.0,
+                ],
+                'positions' => [
+                    0 => 2.0,
+                    1 => 1.5,
+                    'default' => 1.0,
+                ],
+            ],
         ];
     }
 

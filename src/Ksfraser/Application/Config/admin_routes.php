@@ -23,5 +23,10 @@ return [
         'controller' => 'AdminController',
         'action' => 'anomalyReport',
         'middleware' => ['auth', 'admin']
+    ],
+    'admin/keyword-weights' => [
+        'controller' => 'AdminController',
+        'action' => 'keywordWeights',
+        'middleware' => ['auth', 'admin']
     ]
 ];

@@ -6,6 +6,7 @@ namespace Ksfraser\FaBankImport\Tests\Unit\Coverage\Services;
 
 use PHPUnit\Framework\TestCase;
 use Ksfraser\FaBankImport\Application\Partner\KeywordExtractor;
+use Ksfraser\FaBankImport\Application\Partner\Keyword;
 use Ksfraser\FaBankImport\Application\Partner\PartnerDataService;
 use Ksfraser\FaBankImport\Application\Partner\PartnerDataServiceInterface;
 use Ksfraser\FaBankImport\Application\Partner\PartnerSearchService;
@@ -23,9 +24,9 @@ class ApplicationPartnerTest extends TestCase
         $extractor = new KeywordExtractor();
 
         $this->assertSame(array(), $extractor->extract('   '));
-        $this->assertSame(array('E-Transfer', 'ACME'), $extractor->extract('E-Transfer ACME'));
-        $this->assertSame(array('ACME', 'Widget'), $extractor->extract('ACME, the Widget! (x)'));
-        $this->assertContains('Bank Transfer', $extractor->extract('Bank Transfer ACME'));
+        $this->assertSame(array('E-Transfer', 'ACME'), array_column($extractor->extract('E-Transfer ACME'), 'word'));
+        $this->assertSame(array('ACME', 'Widget'), array_column($extractor->extract('ACME, the Widget! (x)'), 'word'));
+        $this->assertContains('Bank Transfer', array_column($extractor->extract('Bank Transfer ACME'), 'word'));
         $this->assertContains('Credit Card', $extractor->knownPhrases());
         $this->assertContains('the', $extractor->stopwords());
     }
@@ -36,7 +37,10 @@ class ApplicationPartnerTest extends TestCase
 
         $this->assertSame(100.0, $engine->calculateSubstringScore('ACME Corp', 'acme'));
         $this->assertSame(0.0, $engine->calculateSubstringScore('Other', 'acme'));
-        $this->assertSame(10.0, $engine->calculateKeywordScore(array('a', 'b'), array('b', 'c')));
+        $this->assertSame(10.0, $engine->calculateKeywordScore(
+            array(new Keyword('a'), new Keyword('b')),
+            array(new Keyword('b'), new Keyword('c')))
+        );
         $this->assertSame(80.0, $engine->calculateAccountScore('1', array('1')));
         $this->assertSame(0.0, $engine->calculateAccountScore('2', array('1')));
         $this->assertSame(1.0, $engine->calculateOccurrenceMultiplier(0));

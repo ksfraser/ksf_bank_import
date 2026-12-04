@@ -77,8 +77,8 @@ final class PartnerSearchService
         $searchTextTrimmed = trim($searchText);
         $accountNumber = $accountNumber !== null ? trim($accountNumber) : '';
 
-        // Extract keywords from search text
-        $searchKeywords = $this->keywordExtractor->extract($searchTextTrimmed);
+        // Extract keywords from search text (combined fields, no specific field)
+        $searchKeywords = $this->keywordExtractor->extract($searchTextTrimmed, null);
 
         // Fetch all candidate partners of this type
         $candidates = $this->partnerRepository->getByType($partnerType);
@@ -206,7 +206,7 @@ final class PartnerSearchService
         string $partnerType
     ): array {
         $partnerName = $candidate->name();
-        $partnerKeywords = $this->keywordExtractor->extract($partnerName);
+        $partnerKeywords = $this->keywordExtractor->extract($partnerName, 'name');
 
         // Handle null lastMatchedTs
         $lastMatchedTs = $candidate->lastMatchedTs() ?? new \DateTime('-1 year');

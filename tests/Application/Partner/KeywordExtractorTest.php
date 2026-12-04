@@ -4,12 +4,13 @@ namespace Ksfraser\FaBankImport\Tests\Application\Partner;
 
 use PHPUnit\Framework\TestCase;
 use Ksfraser\FaBankImport\Application\Partner\KeywordExtractor;
+use Ksfraser\FaBankImport\Application\Partner\Keyword;
 
 /**
  * Unit tests for KeywordExtractor service
  * 
  * Tests keyword extraction, phrase recognition, and stopword filtering
- * This service is used by both search and data builder
+ * This service is used by both partner search and data builder
  * 
  * @author Kevin Fraser
  * @since 2.1.0
@@ -22,7 +23,21 @@ class KeywordExtractorTest extends TestCase
     {
         $this->extractor = new KeywordExtractor();
     }
-    
+
+    /**
+     * Helper: extract words from Keyword[] as a simple string list.
+     *
+     * @return string[]
+     */
+    private function words(array $keywords): array
+    {
+        $result = [];
+        foreach ($keywords as $kw) {
+            $result[] = $kw->word;
+        }
+        return $result;
+    }
+
     /**
      * Test extract basic keywords from text
      */
@@ -30,10 +45,10 @@ class KeywordExtractorTest extends TestCase
     {
         $keywords = $this->extractor->extract('Credit Card Payment from Bank');
         
-        $this->assertContains('Credit', $keywords);
-        $this->assertContains('Card', $keywords);
-        $this->assertContains('Payment', $keywords);
-        $this->assertContains('Bank', $keywords);
+        $this->assertContains('Credit', $this->words($keywords));
+        $this->assertContains('Card', $this->words($keywords));
+        $this->assertContains('Payment', $this->words($keywords));
+        $this->assertContains('Bank', $this->words($keywords));
     }
     
     /**
@@ -44,8 +59,8 @@ class KeywordExtractorTest extends TestCase
         $keywords = $this->extractor->extract('Pre-Auth Debit; Credit Card from Bank of Montreal');
         
         // Should recognize "Pre-Auth" and "Credit Card" as phrases
-        $this->assertContains('Pre-Auth', $keywords);
-        $this->assertContains('Credit Card', $keywords);
+        $this->assertContains('Pre-Auth', $this->words($keywords));
+        $this->assertContains('Credit Card', $this->words($keywords));
     }
     
     /**
@@ -56,10 +71,10 @@ class KeywordExtractorTest extends TestCase
         $keywords = $this->extractor->extract('Transaction from the bank on the account');
         
         // Stopwords should be removed
-        $this->assertNotContains('from', $keywords);
-        $this->assertNotContains('the', $keywords);
-        $this->assertNotContains('on', $keywords);
-        $this->assertNotContains('a', $keywords);
+        $this->assertNotContains('from', $this->words($keywords));
+        $this->assertNotContains('the', $this->words($keywords));
+        $this->assertNotContains('on', $this->words($keywords));
+        $this->assertNotContains('a', $this->words($keywords));
     }
     
     /**
@@ -71,7 +86,7 @@ class KeywordExtractorTest extends TestCase
         
         // Single and double-char words should be filtered
         foreach ($keywords as $keyword) {
-            $this->assertGreaterThanOrEqual(3, strlen($keyword));
+            $this->assertGreaterThanOrEqual(3, strlen($keyword->word));
         }
     }
     
@@ -83,12 +98,12 @@ class KeywordExtractorTest extends TestCase
         $keywords = $this->extractor->extract('THE BANK FROM MONTREAL');
         
         // Stopwords should be filtered even if uppercase
-        $this->assertNotContains('THE', $keywords);
-        $this->assertNotContains('FROM', $keywords);
+        $this->assertNotContains('THE', $this->words($keywords));
+        $this->assertNotContains('FROM', $this->words($keywords));
         
         // Content words should be kept
-        $this->assertContains('BANK', $keywords);
-        $this->assertContains('MONTREAL', $keywords);
+        $this->assertContains('BANK', $this->words($keywords));
+        $this->assertContains('MONTREAL', $this->words($keywords));
     }
     
     /**
@@ -99,8 +114,8 @@ class KeywordExtractorTest extends TestCase
         $keywords = $this->extractor->extract('E-Transfer #123; Pre-Auth (Debit) $50.00');
         
         // Should recognize E-Transfer and Pre-Auth as valid keywords
-        $this->assertContains('E-Transfer', $keywords);
-        $this->assertContains('Pre-Auth', $keywords);
+        $this->assertContains('E-Transfer', $this->words($keywords));
+        $this->assertContains('Pre-Auth', $this->words($keywords));
     }
     
     /**
@@ -124,7 +139,7 @@ class KeywordExtractorTest extends TestCase
         
         foreach ($phrases as $phrase) {
             $keywords = $this->extractor->extract("Transaction: {$phrase}");
-            $this->assertContains($phrase, $keywords, "Failed to recognize phrase: {$phrase}");
+            $this->assertContains($phrase, $this->words($keywords), "Failed to recognize phrase: {$phrase}");
         }
     }
     
@@ -138,8 +153,8 @@ class KeywordExtractorTest extends TestCase
         
         // Should extract meaningful keywords
         $this->assertNotEmpty($keywords);
-        $this->assertContains('GROUP', $keywords);
-        $this->assertContains('Insurance', $keywords);
+        $this->assertContains('GROUP', $this->words($keywords));
+        $this->assertContains('Insurance', $this->words($keywords));
     }
     
     /**
@@ -162,5 +177,47 @@ class KeywordExtractorTest extends TestCase
         
         // All should be filtered as stopwords
         $this->assertEmpty($keywords);
+    }
+
+    /**
+     * Test extract accepts a field parameter and tags keywords with it
+     */
+    public function test_extract_tags_keywords_with_field(): void
+    {
+        $keywords = $this->extractor->extract('Credit Card Payment', 'merchant');
+        
+        $this->assertNotEmpty($keywords);
+        foreach ($keywords as $kw) {
+            $this->assertSame('merchant', $kw->field);
+            $this->assertInstanceOf(Keyword::class, $kw);
+        }
+    }
+
+    /**
+     * Test extract assigns position based on word index
+     */
+    public function test_extract_assigns_position(): void
+    {
+        $keywords = $this->extractor->extract('First Second Third');
+        
+        $this->assertSame(0, $keywords[0]->position);
+        $this->assertSame(1, $keywords[1]->position);
+        $this->assertSame(2, $keywords[2]->position);
+        $this->assertSame('First', $keywords[0]->word);
+        $this->assertSame('Second', $keywords[1]->word);
+        $this->assertSame('Third', $keywords[2]->word);
+    }
+
+    /**
+     * Test extract with null field defaults field to null
+     */
+    public function test_extract_null_field_defaults(): void
+    {
+        $keywords = $this->extractor->extract('Credit Card Payment');
+        
+        $this->assertNotEmpty($keywords);
+        foreach ($keywords as $kw) {
+            $this->assertNull($kw->field);
+        }
     }
 }
