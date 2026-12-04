@@ -102,7 +102,8 @@ final class PartnerSearchService
                 $candidate,
                 $accountNumber,
                 $candidateAccounts,
-                $clusterSize
+                $clusterSize,
+                $partnerType->value
             );
             $confidence = $this->calculateConfidence($factors);
 
@@ -201,7 +202,8 @@ final class PartnerSearchService
         PartnerEntity $candidate,
         string $accountNumber,
         array $candidateAccounts,
-        int $clusterSize
+        int $clusterSize,
+        string $partnerType
     ): array {
         $partnerName = $candidate->name();
         $partnerKeywords = $this->keywordExtractor->extract($partnerName);
@@ -215,7 +217,7 @@ final class PartnerSearchService
             'account' => $this->scoringEngine->calculateAccountScore($accountNumber, $candidateAccounts),
             'occurrence' => $this->scoringEngine->calculateOccurrenceMultiplier($candidate->occurrenceCount()),
             'recency' => $this->scoringEngine->calculateRecencyMultiplier($lastMatchedTs, new \DateTime()),
-            'clustering' => $this->scoringEngine->calculateClusteringBonus($accountNumber, $clusterSize),
+            'clustering' => $this->scoringEngine->calculateClusteringBonus($accountNumber, $clusterSize, $partnerType),
         ];
     }
 

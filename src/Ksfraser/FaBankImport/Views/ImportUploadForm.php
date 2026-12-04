@@ -25,26 +25,47 @@ require_once( __DIR__ . "/HTML/HTML_ROW_LABELDecorator.php" );
  */
 class Parsers
 {
-	/** * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
- * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
-*/
-	public static function getParsers():array
-	{
-		//TODO: Refactor to use namespaces and the FaBankImport directory
-		global $path_to_root;
-		include_once($path_to_root . "/modules/bank_import/includes/parser.php");
-		/*
-		include_once($path_to_root . "/modules/bank_import/includes/mt940_parser.php");
-		include_once($path_to_root . "/modules/bank_import/includes/ro_brd_mt940_parser.php");
-		include_once($path_to_root . "/modules/bank_import/includes/ro_bcr_csv_parser.php");
-		include_once($path_to_root . "/modules/bank_import/includes/ro_ing_csv_parser.php");
-		*/
-		include_once($path_to_root . "/modules/bank_import/includes/ro_wmmc_csv_parser.php");
-		include_once($path_to_root . "/modules/bank_import/includes/ro_manulife_csv_parser.php");
-		include_once($path_to_root . "/modules/bank_import/includes/ro_rbc_csv_parser.php");
-		include_once($path_to_root . "/modules/bank_import/includes/qfx_parser.php");
-		
-		return array(
+    /**
+     * Self-registered parsers (FUT-008). Parsers/modules can register
+     * themselves via registerParser() instead of editing this hardcoded list.
+     *
+     * @var array<string,array>
+     */
+    private static $registeredParsers = [];
+
+    /**
+     * Register a parser so it appears in getParsers() without editing this file.
+     *
+     * @param string $id Parser identifier
+     * @param array $config Parser config (name, select, optional)
+     * @return void
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public static function registerParser(string $id, array $config): void
+    {
+        self::$registeredParsers[$id] = $config;
+    }
+
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public static function getParsers():array
+    {
+        //TODO: Refactor to use namespaces and the FaBankImport directory
+        global $path_to_root;
+        include_once($path_to_root . "/modules/bank_import/includes/parser.php");
+        /*
+        include_once($path_to_root . "/modules/bank_import/includes/mt940_parser.php");
+        include_once($path_to_root . "/modules/bank_import/includes/ro_brd_mt940_parser.php");
+        include_once($path_to_root . "/modules/bank_import/includes/ro_bcr_csv_parser.php");
+        include_once($path_to_root . "/modules/bank_import/includes/ro_ing_csv_parser.php");
+        */
+        include_once($path_to_root . "/modules/bank_import/includes/ro_wmmc_csv_parser.php");
+        include_once($path_to_root . "/modules/bank_import/includes/ro_manulife_csv_parser.php");
+        include_once($path_to_root . "/modules/bank_import/includes/ro_rbc_csv_parser.php");
+        include_once($path_to_root . "/modules/bank_import/includes/qfx_parser.php");
+        
+        $parsers = array(
 		        //'ro_brd_mt940' => array('name' => 'BRD-RO, MT940 format'),
 		        //'ro_bcr_csv' => array('name' => 'BCR-RO, CSV format'),
 		        //'ro_ing_csv' => array('name' => 'ING-RO, CSV format', 'select' => array('bank_account' => 'Select bank account')),
@@ -64,7 +85,14 @@ class Parsers
 		            'select' => array('bank_account' => 'Select bank account'),
 		            'optional' => array('bank_account'),
 		        ),
-		        );
+	        );
+
+        // Merge self-registered parsers (registered parsers override hardcoded ones)
+        foreach (self::$registeredParsers as $id => $config) {
+            $parsers[$id] = $config;
+        }
+
+        return $parsers;
 	}
 	/**//**
  * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001

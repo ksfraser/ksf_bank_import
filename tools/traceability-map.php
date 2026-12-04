@@ -183,6 +183,9 @@ return [
 
     // ==================== FaBankImport: exceptions ====================
     'Ksfraser\FaBankImport\Exceptions\HandlerDiscoveryException' => ['FR-PROC-002'],
+    'Ksfraser\FaBankImport\Exceptions\InvalidAmountException' => ['FR-PROC-003'],
+    'Ksfraser\FaBankImport\Exceptions\InvalidDateException' => ['FR-PROC-003'],
+    'Ksfraser\FaBankImport\Exceptions\InvalidTransactionTypeException' => ['FR-PROC-003'],
     'Ksfraser\FaBankImport\Exceptions\TransactionValidationException' => ['FR-PROC-003'],
     'Ksfraser\FaBankImport\Exceptions\UnauthorizedException' => ['FR-LOG-006'],
 

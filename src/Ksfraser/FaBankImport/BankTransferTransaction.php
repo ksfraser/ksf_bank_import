@@ -5,6 +5,7 @@ namespace Ksfraser\FaBankImport;
 use Ksfraser\FaBankImport\Views\AddNoButton;
 
 use Ksfraser\FaBankImport\Transaction;
+use Ksfraser\FaBankImport\Models\BankAccountDetailsProviderInterface;
 
 /**
  * @BABOK FR-PROC-004, FR-PROC-013 | BR-PROC-001 | UAT-PROC-001
@@ -19,9 +20,9 @@ class BankTransferTransaction extends Transaction
 	/**
  * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
 	 */
-	function __construct( array $trz )
+	function __construct( array $trz, BankAccountDetailsProviderInterface $bankAccountProvider = null )
 	{
-		parent::__construct( $trz );
+		parent::__construct( $trz, $bankAccountProvider );
 		$this->oplabel = "Bank Transfer";
 	}
 	/**

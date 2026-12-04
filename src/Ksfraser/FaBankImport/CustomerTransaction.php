@@ -3,6 +3,7 @@
 namespace Ksfraser\FaBankImport;
 
 use Ksfraser\FaBankImport\Transaction;
+use Ksfraser\FaBankImport\Models\BankAccountDetailsProviderInterface;
 use Ksfraser\FaBankImport\Views\AddCustomerButton;
 
 /**
@@ -14,9 +15,9 @@ class CustomerTransaction extends Transaction
 	/** * @BABOK FR-PROC-005, FR-PROC-013 | BR-PROC-001 | UAT-PROC-001
  * @BABOK FR-PROC-005, FR-PROC-013 | BR-PROC-001 | UAT-PROC-001
 */
-	function __construct( array $trz )
+	function __construct( array $trz, BankAccountDetailsProviderInterface $bankAccountProvider = null )
 	{
-		parent::__construct( $trz );
+		parent::__construct( $trz, $bankAccountProvider );
 		$this->oplabel = "Customer Payment";
 	}
 	/** * @BABOK FR-PROC-005, FR-PROC-013 | BR-PROC-001 | UAT-PROC-001

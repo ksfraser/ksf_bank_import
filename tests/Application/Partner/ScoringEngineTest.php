@@ -178,12 +178,44 @@ class ScoringEngineTest extends TestCase
         $bonus1 = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 1);
         $bonus3 = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 3);
         $bonus5 = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 5);
-        
+
         // Single occurrence = higher bonus
         // Multiple occurrences = lower bonus (diminishing)
         $this->assertGreaterThan($bonus3, $bonus1);
         $this->assertGreaterThan($bonus5, $bonus3);
     }
+
+    /**
+     * Test clustering bonus is configurable per partner type
+     */
+    public function test_clustering_bonus_per_partner_type(): void
+    {
+        $supplier = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 1, partnerType: 'supplier');
+        $customer = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 1, partnerType: 'customer');
+        $quickEntry = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 1, partnerType: 'quick_entry');
+
+        // supplier factor 0.3 -> 1.3, customer 0.2 -> 1.2, quick_entry 0.1 -> 1.1
+        $this->assertSame(1.3, $supplier);
+        $this->assertSame(1.2, $customer);
+        $this->assertSame(1.1, $quickEntry);
+
+        $this->assertGreaterThan($customer, $supplier);
+        $this->assertGreaterThan($quickEntry, $customer);
+    }
+
+    /**
+     * Test clustering bonus defaults to customer factor when type omitted
+     */
+    public function test_clustering_bonus_defaults_to_customer_factor(): void
+    {
+        $withType = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 2, partnerType: 'customer');
+        $withoutType = $this->engine->calculateClusteringBonus(account: '4567', clusterSize: 2);
+
+        // Default (customer) factor 0.2 -> 1.0 + 0.2/2 = 1.1
+        $this->assertSame(1.1, $withType);
+        $this->assertSame($withType, $withoutType);
+    }
+
     
     /**
      * Test combined score calculation

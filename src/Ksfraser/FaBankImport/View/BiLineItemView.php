@@ -3,6 +3,7 @@
 namespace Ksfraser\FaBankImport\View;
 
 use Ksfraser\FaBankImport\Model\BiLineItemModel;
+use Ksfraser\FaBankImport\Views\DataProviders\CustomerDataProvider;
 
 /**
  * View class for rendering line item data.
@@ -128,7 +129,6 @@ class BiLineItemView
 		$this->displayEditTransData();
 		if( $model->isPaired() )
 		{
-			//TODO: make sure the paired transactions are set to BankTranfer rather than Credit/Debit
 			$this->displayPaired();
 		}
 		end_table();
@@ -573,9 +573,13 @@ class BiLineItemView
 			case ST_BANKDEPOSIT:
 				label_row("Operation:", "Deposit");
 				//get customer info from transaction details
-//TODO: Refactor to use fa_customer
 				$fa_trans = get_customer_trans($this->fa_trans_no, $this->fa_trans_type);
-				label_row("Customer/Branch:", get_customer_name($fa_trans['debtor_no']) . " / " . get_branch_name($fa_trans['branch_code']));
+				$provider = CustomerDataProvider::getInstance();
+				$customer = $provider->getCustomer($fa_trans['debtor_no']);
+				$branch = $provider->getBranch($fa_trans['debtor_no'], $fa_trans['branch_code']);
+				$customerName = $customer['name'] ?? $fa_trans['debtor_no'];
+				$branchName = $branch['br_name'] ?? $fa_trans['branch_code'];
+				label_row("Customer/Branch:", $customerName . " / " . $branchName);
 			break;
 			case 0:
 				label_row("Operation:", "Manual settlement");

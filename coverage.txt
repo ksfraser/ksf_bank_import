@@ -1,12 +1,20 @@
 
 
-Code Coverage Report:       
-  2026-12-04 16:33:57       
-                            
- Summary:                   
-  Classes:  0.31% (1/321)   
-  Methods:  0.14% (3/2099)  
-  Lines:    0.25% (33/13371)
+Code Coverage Report:        
+  2026-12-04 18:03:47        
+                             
+ Summary:                    
+  Classes:  0.31% (1/324)    
+  Methods:  1.09% (23/2105)  
+  Lines:    1.00% (134/13389)
 
-Ksfraser\FaBankImport\Import\Services\Review\DTOs\ReviewDecisionRequest
-  Methods: 100.00% ( 3/ 3)   Lines: 100.00% ( 33/ 33)
+Ksfraser\FaBankImport\Application\Partner\KeywordExtractor
+  Methods:   0.00% ( 0/ 3)   Lines:  73.68% ( 14/ 19)
+Ksfraser\FaBankImport\Application\Partner\PartnerSearchService
+  Methods: 100.00% ( 8/ 8)   Lines: 100.00% ( 80/ 80)
+Ksfraser\FaBankImport\Application\Partner\ScoringEngine
+  Methods:  71.43% ( 5/ 7)   Lines:  92.31% ( 24/ 26)
+Ksfraser\FaBankImport\Entity\PartnerEntity
+  Methods:  85.71% ( 6/ 7)   Lines:  76.92% ( 10/ 13)
+Ksfraser\FaBankImport\Entity\PartnerMatchResult
+  Methods:  57.14% ( 4/ 7)   Lines:  28.57% (  6/ 21)

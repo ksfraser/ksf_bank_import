@@ -403,6 +403,26 @@ final class TransactionTest extends ProcessingTestCase
     }
 
     /**
+     * A paired transaction is typed as a Bank Transfer, not Credit/Debit.
+     *
+     * @return void
+     */
+    public function test_a_paired_transaction_is_typed_as_bank_transfer(): void
+    {
+        $transaction = new TestTransaction($this->row('D'));
+        $this->assertSame('D', $transaction->transactionDC);
+        $this->assertSame('Debit', $transaction->transactionTypeLabel);
+        $this->assertFalse($transaction->isPaired());
+
+        $transaction->setAsPaired();
+
+        $this->assertTrue($transaction->isPaired());
+        $this->assertSame('B', $transaction->transactionDC);
+        $this->assertSame('Bank Transfer', $transaction->transactionTypeLabel);
+        $this->assertSame('Bank Transfer', $transaction->oplabel);
+    }
+
+    /**
      * Telling the partner type does nothing.
      *
      * @return void

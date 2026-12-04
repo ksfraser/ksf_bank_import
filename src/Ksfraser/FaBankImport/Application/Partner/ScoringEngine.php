@@ -31,6 +31,20 @@ class ScoringEngine
      * After 365 days, decay = 0.5
      */
     private const RECENCY_HALF_LIFE_DAYS = 365;
+
+    /**
+     * Per-partner-type clustering factors.
+     * Accounts that appear in fewer partner clusters should score higher
+     * to differentiate them; the base factor is scaled by partner type.
+     * @var array<string, float>
+     */
+    private const CLUSTERING_FACTORS = [
+        'supplier' => 0.3,
+        'customer' => 0.2,
+        'quick_entry' => 0.1,
+    ];
+
+    private const DEFAULT_CLUSTERING_FACTOR = 0.2;
     
     /**
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
@@ -132,30 +146,38 @@ class ScoringEngine
     }
     
     /**
- * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      * Calculate clustering bonus
      * 
      * Accounts that appear in multiple transactions (clusters) should have
-     * higher weight to differentiate them
+     * higher weight to differentiate them. The bonus is larger for accounts
+     * used by fewer distinct partners (smaller cluster size).
      * 
-     * Formula: 1.0 + (0.2 / clusterSize)
-     * - Single occurrence = 1.0 + 0.2 = 1.2
-     * - Two occurrences = 1.0 + 0.1 = 1.1
-     * - Five occurrences = 1.0 + 0.04 = 1.04
+     * The factor is configurable per partner type:
+     * - supplier: 0.3
+     * - customer: 0.2 (default)
+     * - quick_entry: 0.1
+     * 
+     * Formula: 1.0 + (factor / clusterSize)
+     * - Single occurrence (clusterSize=1) with supplier factor = 1.3
+     * - Two occurrences with supplier factor = 1.15
      * 
      * @param string $account Account number
      * @param int $clusterSize How many different patterns use this account
+     * @param string $partnerType Partner type key (supplier, customer, quick_entry, ...)
      * @return float Multiplier 1.0+
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      */
-    public function calculateClusteringBonus(string $account, int $clusterSize): float
+    public function calculateClusteringBonus(string $account, int $clusterSize, string $partnerType = 'customer'): float
     {
         if ($clusterSize <= 0) {
             $clusterSize = 1;
         }
-        
-        return 1.0 + (0.2 / $clusterSize);
+
+        $factor = self::CLUSTERING_FACTORS[$partnerType] ?? self::DEFAULT_CLUSTERING_FACTOR;
+
+        return 1.0 + ($factor / $clusterSize);
     }
-    
+
     /**
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      * Calculate combined score from all factors

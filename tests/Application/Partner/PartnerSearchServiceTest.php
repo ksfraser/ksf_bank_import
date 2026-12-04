@@ -298,7 +298,7 @@ class PartnerSearchServiceTest extends TestCase
         $factors = $results[0]->factors();
 
         $this->assertSame(80.0, $factors['account']);
-        $this->assertEqualsWithDelta(1.0 + (0.2 / 3), $factors['clustering'], 0.0001);
+        $this->assertEqualsWithDelta(1.0 + (0.3 / 3), $factors['clustering'], 0.0001);
     }
 
     public function testSearchAccountMismatchUsesSingleClusterBonus(): void
@@ -332,7 +332,7 @@ class PartnerSearchServiceTest extends TestCase
         $factors = $results[0]->factors();
 
         $this->assertSame(0.0, $factors['account']);
-        $this->assertSame(1.2, $factors['clustering']);
+        $this->assertSame(1.3, $factors['clustering']);
     }
 
     public function testSearchSkipsAccountLookupWhenAccountIsBlank(): void
@@ -359,7 +359,7 @@ class PartnerSearchServiceTest extends TestCase
         $factors = $results[0]->factors();
 
         $this->assertSame(0.0, $factors['account']);
-        $this->assertSame(1.2, $factors['clustering']);
+        $this->assertSame(1.1, $factors['clustering']);
     }
 
     public function testSearchCalculatesFactorsForScoring(): void
