@@ -19,18 +19,27 @@ include_once($path_to_root . "/includes/session.inc");
 include_once($path_to_root . "/includes/ui.inc");
 include_once($path_to_root . "/includes/date_functions.inc");
 include_once($path_to_root . "/gl/includes/db/gl_db_trans.inc");
+require_once __DIR__ . '/includes/logging.inc';
+require_once __DIR__ . '/includes/module_menu.inc';
+
+$validatorFile = __DIR__ . '/src/Ksfraser/FaBankImport/services/TransactionGLValidator.php';
+if (!is_file($validatorFile)) {
+    page(_($help_context = "Validate Bank Import GL Entries"), false, false, "", "");
+    bank_import_render_module_menu(__DIR__);
+    display_error(_('The GL validator is not installed. Run composer install and redeploy the module.'));
+    bank_import_log('error', 'TransactionGLValidator.php is missing', ['path' => $validatorFile]);
+    end_page();
+    return;
+}
 
 // Include the validator class
-require_once(__DIR__ . '/src/Ksfraser/FaBankImport/services/TransactionGLValidator.php');
+require_once($validatorFile);
 
 use Ksfraser\FaBankImport\Services\TransactionGLValidator;
 
-page(_($help_context = "Validate Bank Import GL Entries"), false, false, "", $js="");
+page(_($help_context = "Validate Bank Import GL Entries"), false, false, "", "");
 
-// Display module menu
-include_once "views/module_menu_view.php";
-$menu = new \Views\ModuleMenuView();
-$menu->renderMenu();
+bank_import_render_module_menu(__DIR__);
 
 //-----------------------------------------------------------------------------------
 

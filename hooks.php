@@ -322,4 +322,9 @@ class hooks_bank_import extends hooks {
 		db_query($sql, 'Could not void transaction');
 	}
 }
+
+// FA resolves hooks classes as hooks_<package>; keep the legacy class name as an alias.
+if (!class_exists('hooks_ksf_bank_import', false)) {
+    class_alias('hooks_bank_import', 'hooks_ksf_bank_import');
+}
 ?>

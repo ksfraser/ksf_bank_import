@@ -10,7 +10,9 @@ $page_security = 'SA_BANKIMPORTLOGVIEW';
 $path_to_root = "../..";
 
 include_once($path_to_root . "/includes/session.inc");
+add_access_extensions();
 include_once($path_to_root . "/includes/ui.inc");
+require_once __DIR__ . '/includes/module_menu.inc';
 
 require_once __DIR__ . '/vendor/autoload.php';
 
@@ -18,9 +20,7 @@ use Ksfraser\FaBankImport\Service\BankImportPathResolver;
 
 page(_($help_context = "Bank Import Logs"));
 
-include_once "views/module_menu_view.php";
-$menu = new \Views\ModuleMenuView();
-$menu->renderMenu();
+bank_import_render_module_menu(__DIR__);
 
 function bank_import_logs_dir(): string
 {

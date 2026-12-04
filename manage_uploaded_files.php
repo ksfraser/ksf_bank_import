@@ -17,24 +17,46 @@ $page_security = 'SA_BANKFILEVIEW';
 $path_to_root = "../..";
 
 include_once($path_to_root . "/includes/session.inc");
+add_access_extensions();
 include_once($path_to_root . "/includes/ui.inc");
 include_once($path_to_root . "/includes/date_functions.inc");
+require_once __DIR__ . '/includes/logging.inc';
+require_once __DIR__ . '/includes/module_menu.inc';
+
+$fileManagerFile = __DIR__ . '/src/Ksfraser/FaBankImport/services/UploadedFileManager.php';
+if (!is_file($fileManagerFile)) {
+    page(_($help_context = "Manage Uploaded Bank Files"), false, false, "", "");
+    bank_import_render_module_menu(__DIR__);
+    display_error(_('The uploaded-file manager is not installed. Run composer install and redeploy the module.'));
+    bank_import_log('error', 'UploadedFileManager.php is missing', ['path' => $fileManagerFile]);
+    end_page();
+    return;
+}
 
 // Include the file manager class
-require_once(__DIR__ . '/src/Ksfraser/FaBankImport/services/UploadedFileManager.php');
+require_once($fileManagerFile);
 
 use Ksfraser\FaBankImport\Services\UploadedFileManager;
 
-page(_($help_context = "Manage Uploaded Bank Files"), false, false, "", $js="");
+page(_($help_context = "Manage Uploaded Bank Files"), false, false, "", "");
 
-// Display module menu
-include_once "views/module_menu_view.php";
-$menu = new \Views\ModuleMenuView();
-$menu->renderMenu();
+bank_import_render_module_menu(__DIR__);
 
 //-----------------------------------------------------------------------------------
 
-$file_manager = new UploadedFileManager();
+try {
+    $file_manager = new UploadedFileManager();
+} catch (Throwable $e) {
+    display_error(_('The uploaded-file manager could not be started. Check the module log for details.'));
+    bank_import_log('error', 'UploadedFileManager failed to start', [
+        'exception' => get_class($e),
+        'message' => $e->getMessage(),
+        'file' => $e->getFile(),
+        'line' => $e->getLine(),
+    ]);
+    end_page();
+    return;
+}
 
 // Handle file download
 if (isset($_GET['download'])) {
@@ -120,8 +142,13 @@ $users_sql = "SELECT DISTINCT upload_user, u.real_name
               ORDER BY u.real_name";
 $users_result = db_query($users_sql);
 $users = array('' => "-- All Users --");
-while ($user_row = db_fetch($users_result)) {
-    $users[$user_row['upload_user']] = $user_row['real_name'] ? $user_row['real_name'] : $user_row['upload_user'];
+if ($users_result) {
+    while ($user_row = db_fetch($users_result)) {
+        $users[$user_row['upload_user']] = $user_row['real_name'] ? $user_row['real_name'] : $user_row['upload_user'];
+    }
+} else {
+    display_error(_('The uploader list could not be loaded.'));
+    bank_import_log('error', 'Could not load uploaded-file users', ['sql' => $users_sql]);
 }
 
 start_row();
@@ -141,8 +168,13 @@ $parsers_sql = "SELECT DISTINCT parser_type
                 ORDER BY parser_type";
 $parsers_result = db_query($parsers_sql);
 $parsers = array('' => "-- All Types --");
-while ($parser_row = db_fetch($parsers_result)) {
-    $parsers[$parser_row['parser_type']] = $parser_row['parser_type'];
+if ($parsers_result) {
+    while ($parser_row = db_fetch($parsers_result)) {
+        $parsers[$parser_row['parser_type']] = $parser_row['parser_type'];
+    }
+} else {
+    display_error(_('The parser-type list could not be loaded.'));
+    bank_import_log('error', 'Could not load uploaded-file parser types', ['sql' => $parsers_sql]);
 }
 
 start_row();

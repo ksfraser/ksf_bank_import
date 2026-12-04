@@ -30,9 +30,8 @@ if ($use_date_picker)
 page(_($help_context = "View Bank Statements"), @$_GET['popup'], false, "", $js);
 
 
-        include_once "Views/module_menu_view.php"; // Include the ModuleMenuView class
-        $menu = new \Views\ModuleMenuView();
-        $menu->renderMenu(); // Render the module menu
+require_once __DIR__ . '/includes/module_menu.inc';
+bank_import_render_module_menu(__DIR__);
 
 
 //--------------------------------------------------------------------
@@ -75,12 +74,15 @@ $sql = " SELECT s.id, s.bank, s.account, s.currency, s.startBalance, s.endBalanc
     GROUP BY s.id
     ORDER BY s.smtDate ASC";
 
-$res=db_query($sql, 'unable to get transactions data');
+$res = db_query($sql, 'unable to get transactions data');
+if ($res === false) {
+    display_error(_('Unable to load bank statements. See the FrontAccounting error log for details.'));
+}
 
 div_start('doc_tbl');
 start_table(TABLESTYLE, "width='100%'");
 table_header(array("Bank", "Statement#", "Date", "Account(Currency)", "Start Balance", "End Balance", "Delta", "Uploaded File(s)"));
-while($myrow = db_fetch($res)) {
+while ($res !== false && ($myrow = db_fetch($res))) {
     start_row();
     echo "<td>". $myrow['bank'] . "</td>";
     echo "<td>" . $myrow['statementId']."</td>";
