@@ -159,17 +159,17 @@ final class AdminReviewCoverageTest extends TestCase
         $review = new class {
             /** @var string[] */
             public $calls = array();
-            public function approve($id, $reason, $by)
+            public function approve($duplicate, $by, $reason)
             {
-                $this->calls[] = array('APPROVED', $id);
+                $this->calls[] = array('APPROVED', $duplicate->getDuplicateId());
             }
-            public function reject($id, $reason, $by)
+            public function reject($duplicate, $by, $reason)
             {
-                $this->calls[] = array('REJECTED', $id);
+                $this->calls[] = array('REJECTED', $duplicate->getDuplicateId());
             }
-            public function investigate($id, $reason, $by)
+            public function investigate($duplicate, $by, $reason)
             {
-                $this->calls[] = array('INVESTIGATE', $id);
+                $this->calls[] = array('INVESTIGATE', $duplicate->getDuplicateId());
             }
         };
         $service = $this->service($repo, $review);

@@ -11,7 +11,7 @@ use PDO;
 /**
  * Tests for CreatePartnerTables Migration
  * 
- * Verifies the initial migration correctly creates and removes partner tables.
+ * Verifies the initial migration creates the production legacy partner table.
  * 
  * @author Kevin Fraser
  * @since 2.2.0
@@ -23,7 +23,6 @@ class CreatePartnerTablesTest extends TestCase
 
     protected function setUp(): void
     {
-        // Use SQLite for testing (closer to real database structure)
         $this->pdo = new PDO('sqlite::memory:');
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
@@ -46,156 +45,83 @@ class CreatePartnerTablesTest extends TestCase
         $this->migration->up($this->pdo);
 
         $result = $this->pdo->query(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='bi_partners_data'"
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='0_bi_partners_data'"
         );
 
         $this->assertNotFalse($result->fetch());
     }
 
-    public function testTableHasRequiredColumns(): void
+    public function testTableHasProductionColumns(): void
     {
         $this->migration->up($this->pdo);
 
-        $result = $this->pdo->query("PRAGMA table_info(bi_partners_data)");
+        $result = $this->pdo->query("PRAGMA table_info(`0_bi_partners_data`)");
         $columns = $result->fetchAll(PDO::FETCH_ASSOC);
 
         $columnNames = array_column($columns, 'name');
 
-        $expectedColumns = ['id', 'name', 'partner_type', 'occurrence_count', 'last_matched_ts', 'created_at', 'updated_at'];
+        $expectedColumns = ['partner_id', 'partner_detail_id', 'partner_type', 'data'];
 
         foreach ($expectedColumns as $column) {
             $this->assertContains($column, $columnNames);
         }
+
+        $this->assertNotContains('id', $columnNames);
+        $this->assertNotContains('name', $columnNames);
+        $this->assertNotContains('occurrence_count', $columnNames);
+        $this->assertNotContains('last_matched_ts', $columnNames);
     }
 
-    public function testIdColumnIsPrimaryKey(): void
+    public function testLegacyUniqueConstraintRejectsSecondKeywordForSamePartner(): void
     {
         $this->migration->up($this->pdo);
 
-        $result = $this->pdo->query("PRAGMA table_info(bi_partners_data)");
-        $columns = $result->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare(
+            "INSERT INTO `0_bi_partners_data` (partner_id, partner_detail_id, partner_type, data) VALUES (?, ?, ?, ?)"
+        );
+        $stmt->execute([10, 0, 1, 'shoppers']);
 
-        $idColumn = array_filter($columns, fn($col) => $col['name'] === 'id');
-        $idColumn = reset($idColumn);
-
-        $this->assertEquals(1, $idColumn['pk']);
-    }
-
-    public function testNameColumnIsNotNull(): void
-    {
-        $this->migration->up($this->pdo);
-
-        // Try to insert without name - should fail
         $this->expectException(\PDOException::class);
 
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO bi_partners_data (partner_type) VALUES ('supplier')"
-        );
-        $stmt->execute();
+        $stmt->execute([10, 0, 1, 'drug']);
     }
 
-    public function testPartnerTypeColumnIsNotNull(): void
-    {
-        $this->migration->up($this->pdo);
-
-        // Try to insert without partner_type - should fail
-        $this->expectException(\PDOException::class);
-
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO bi_partners_data (name) VALUES ('Test Partner')"
-        );
-        $stmt->execute();
-    }
-
-    public function testOccurrenceCountDefaultsToZero(): void
+    public function testCanInsertAndRetrieveKeywordRow(): void
     {
         $this->migration->up($this->pdo);
 
         $stmt = $this->pdo->prepare(
-            "INSERT INTO bi_partners_data (name, partner_type) VALUES (?, ?)"
+            "INSERT INTO `0_bi_partners_data` (partner_id, partner_detail_id, partner_type, data) VALUES (?, ?, ?, ?)"
         );
-        $stmt->execute(['Test Partner', 'supplier']);
+        $stmt->execute([10, 0, 1, 'shoppers']);
 
         $result = $this->pdo->query(
-            "SELECT occurrence_count FROM bi_partners_data WHERE name = 'Test Partner'"
+            "SELECT * FROM `0_bi_partners_data` WHERE partner_id = 10"
         );
         $row = $result->fetch(PDO::FETCH_ASSOC);
 
-        $this->assertEquals(0, $row['occurrence_count']);
-    }
-
-    public function testLastMatchedTsIsNullByDefault(): void
-    {
-        $this->migration->up($this->pdo);
-
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO bi_partners_data (name, partner_type) VALUES (?, ?)"
-        );
-        $stmt->execute(['Test Partner', 'supplier']);
-
-        $result = $this->pdo->query(
-            "SELECT last_matched_ts FROM bi_partners_data WHERE name = 'Test Partner'"
-        );
-        $row = $result->fetch(PDO::FETCH_ASSOC);
-
-        $this->assertNull($row['last_matched_ts']);
-    }
-
-    public function testCreatedAtIsSetAutomatically(): void
-    {
-        $this->migration->up($this->pdo);
-
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO bi_partners_data (name, partner_type) VALUES (?, ?)"
-        );
-        $stmt->execute(['Test Partner', 'supplier']);
-
-        $result = $this->pdo->query(
-            "SELECT created_at FROM bi_partners_data WHERE name = 'Test Partner'"
-        );
-        $row = $result->fetch(PDO::FETCH_ASSOC);
-
-        $this->assertNotNull($row['created_at']);
-    }
-
-    public function testCanInsertAndRetrievePartner(): void
-    {
-        $this->migration->up($this->pdo);
-
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO bi_partners_data (name, partner_type, occurrence_count) VALUES (?, ?, ?)"
-        );
-        $stmt->execute(['ABC Corp', 'supplier', 5]);
-
-        $result = $this->pdo->query(
-            "SELECT * FROM bi_partners_data WHERE name = 'ABC Corp'"
-        );
-        $row = $result->fetch(PDO::FETCH_ASSOC);
-
-        $this->assertEquals('ABC Corp', $row['name']);
-        $this->assertEquals('supplier', $row['partner_type']);
-        $this->assertEquals(5, $row['occurrence_count']);
+        $this->assertEquals(10, $row['partner_id']);
+        $this->assertEquals(0, $row['partner_detail_id']);
+        $this->assertEquals(1, $row['partner_type']);
+        $this->assertEquals('shoppers', $row['data']);
     }
 
     public function testDownDropsPartnerTable(): void
     {
         $this->migration->up($this->pdo);
 
-        // Verify table exists
         $result = $this->pdo->query(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='bi_partners_data'"
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='0_bi_partners_data'"
         );
         $rowExists = $result->fetch() !== false;
-        $result = null; // Clear the result set
+        $result = null;
 
         $this->assertTrue($rowExists);
 
-        // Drop table
         $this->migration->down($this->pdo);
 
-        // Verify table no longer exists
         $result = $this->pdo->query(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='bi_partners_data'"
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='0_bi_partners_data'"
         );
         $rowExists = $result->fetch() !== false;
         $this->assertFalse($rowExists);
@@ -203,29 +129,12 @@ class CreatePartnerTablesTest extends TestCase
 
     public function testUpIsIdempotent(): void
     {
-        // Should not error when called twice
         $this->migration->up($this->pdo);
         $this->migration->up($this->pdo);
 
         $result = $this->pdo->query(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='bi_partners_data'"
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='0_bi_partners_data'"
         );
         $this->assertNotFalse($result->fetch());
-    }
-
-    public function testUniqueConstraintOnNameAndType(): void
-    {
-        $this->migration->up($this->pdo);
-
-        // Insert first partner
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO bi_partners_data (name, partner_type) VALUES (?, ?)"
-        );
-        $stmt->execute(['ABC Corp', 'supplier']);
-
-        // Try to insert duplicate - may fail depending on DB support
-        // SQLite doesn't always enforce unique constraints in same way as MySQL
-        // But the constraint is defined in schema
-        $this->assertTrue(true);
     }
 }

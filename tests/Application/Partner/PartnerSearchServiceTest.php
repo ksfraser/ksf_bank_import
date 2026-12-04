@@ -11,6 +11,7 @@ use Ksfraser\FaBankImport\Contracts\PartnerRepository;
 use Ksfraser\FaBankImport\Entity\PartnerEntity;
 use Ksfraser\FaBankImport\Entity\PartnerMatchResult;
 use Ksfraser\FaBankImport\Entity\PartnerType;
+use Ksfraser\FaBankImport\Repository\PartnerTransactionProviderInterface;
 use PHPUnit\Framework\TestCase;
 
 class PartnerSearchServiceTest extends TestCase
@@ -189,6 +190,57 @@ class PartnerSearchServiceTest extends TestCase
         }
     }
 
+    public function testAutoSelectReturnsNullWhenNoCandidates(): void
+    {
+        $this->mockRepository->expects($this->once())
+            ->method('getByType')
+            ->willReturn([]);
+
+        $this->mockRepository->expects($this->never())->method('update');
+
+        $this->assertNull($this->service->autoSelect('Nobody', PartnerType::SUPPLIER));
+    }
+
+    public function testAutoSelectUpdatesAndReturnsTopMatchAboveThreshold(): void
+    {
+        $partner = new PartnerEntity(7, 'ACME Supplies', PartnerType::SUPPLIER, 0, new \DateTime('-1 day'));
+
+        $repository = $this->createMock(PartnerRepository::class);
+        $repository->expects($this->once())
+            ->method('getByType')
+            ->with(PartnerType::SUPPLIER)
+            ->willReturn([$partner]);
+
+        $provider = $this->createMock(PartnerTransactionProviderInterface::class);
+        $provider->method('findPartnerAccountAssociations')->willReturn([
+            ['partner_id' => 7, 'partner_type' => 1, 'partner_detail_id' => -1, 'account' => '1234'],
+        ]);
+        $provider->method('countDistinctPartnersForAccount')->willReturn(1);
+
+        $updated = null;
+        $repository->expects($this->once())
+            ->method('update')
+            ->willReturnCallback(function (PartnerEntity $entity) use (&$updated): void {
+                $updated = $entity;
+            });
+
+        $service = new PartnerSearchService(
+            $repository,
+            $this->keywordExtractor,
+            $this->scoringEngine,
+            $provider
+        );
+
+        $result = $service->autoSelect('ACME Supplies', PartnerType::SUPPLIER, '1234');
+
+        $this->assertNotNull($result);
+        $this->assertSame(7, $result->partner()->id());
+        $this->assertNotNull($updated);
+        $this->assertSame(7, $updated->id());
+        $this->assertSame(1, $updated->occurrenceCount());
+        $this->assertNotNull($updated->lastMatchedTs());
+    }
+
     public function testSearchUsesAllThreeServices(): void
     {
         // This test verifies no PROD dependencies
@@ -197,19 +249,117 @@ class PartnerSearchServiceTest extends TestCase
         $this->assertNotNull($constructor);
         
         $params = $constructor->getParameters();
-        $this->assertCount(3, $params);
+        $this->assertCount(4, $params);
         
         // Verify parameter types
         $paramTypes = array_map(fn($p) => $p->getType()?->getName(), $params);
         
-        // Should contain Repository, KeywordExtractor, and ScoringEngine
+        // Should contain Repository, KeywordExtractor, ScoringEngine, and account provider
         $this->assertContains(PartnerRepository::class, $paramTypes);
         $this->assertContains(KeywordExtractor::class, $paramTypes);
         $this->assertContains(ScoringEngine::class, $paramTypes);
+        $this->assertContains(PartnerTransactionProviderInterface::class, $paramTypes);
         
         // Should NOT contain PROD classes
         $this->assertNotContains('ViewBiLineItems', $paramTypes);
         $this->assertNotContains('BiLineItem', $paramTypes);
+    }
+
+    public function testSearchUsesAccountAssociationsAndClusterSize(): void
+    {
+        $partner = new PartnerEntity(7, 'ACME Supplies', PartnerType::SUPPLIER, 2, new \DateTime('-1 day'));
+
+        $repository = $this->createMock(PartnerRepository::class);
+        $repository->expects($this->once())
+            ->method('getByType')
+            ->with(PartnerType::SUPPLIER)
+            ->willReturn([$partner]);
+
+        $provider = $this->createMock(PartnerTransactionProviderInterface::class);
+        $provider->expects($this->once())
+            ->method('findPartnerAccountAssociations')
+            ->willReturn([
+                ['partner_id' => 7, 'partner_type' => 1, 'partner_detail_id' => -1, 'account' => '1234'],
+                ['partner_id' => 7, 'partner_type' => 1, 'partner_detail_id' => 0, 'account' => '5678'],
+            ]);
+        $provider->expects($this->once())
+            ->method('countDistinctPartnersForAccount')
+            ->with('1234')
+            ->willReturn(3);
+
+        $service = new PartnerSearchService(
+            $repository,
+            $this->keywordExtractor,
+            $this->scoringEngine,
+            $provider
+        );
+
+        $results = $service->search('ACME Supplies', PartnerType::SUPPLIER, 0, '1234');
+        $factors = $results[0]->factors();
+
+        $this->assertSame(80.0, $factors['account']);
+        $this->assertEqualsWithDelta(1.0 + (0.2 / 3), $factors['clustering'], 0.0001);
+    }
+
+    public function testSearchAccountMismatchUsesSingleClusterBonus(): void
+    {
+        $partner = new PartnerEntity(7, 'ACME Supplies', PartnerType::SUPPLIER, 2, new \DateTime('-1 day'));
+
+        $repository = $this->createMock(PartnerRepository::class);
+        $repository->expects($this->once())
+            ->method('getByType')
+            ->willReturn([$partner]);
+
+        $provider = $this->createMock(PartnerTransactionProviderInterface::class);
+        $provider->expects($this->once())
+            ->method('findPartnerAccountAssociations')
+            ->willReturn([
+                ['partner_id' => 7, 'partner_type' => 1, 'partner_detail_id' => -1, 'account' => '5678'],
+            ]);
+        $provider->expects($this->once())
+            ->method('countDistinctPartnersForAccount')
+            ->with('1234')
+            ->willReturn(1);
+
+        $service = new PartnerSearchService(
+            $repository,
+            $this->keywordExtractor,
+            $this->scoringEngine,
+            $provider
+        );
+
+        $results = $service->search('ACME Supplies', PartnerType::SUPPLIER, 0, '1234');
+        $factors = $results[0]->factors();
+
+        $this->assertSame(0.0, $factors['account']);
+        $this->assertSame(1.2, $factors['clustering']);
+    }
+
+    public function testSearchSkipsAccountLookupWhenAccountIsBlank(): void
+    {
+        $partner = new PartnerEntity(7, 'ACME Supplies', PartnerType::QUICK_ENTRY, 2, new \DateTime('-1 day'));
+
+        $repository = $this->createMock(PartnerRepository::class);
+        $repository->expects($this->once())
+            ->method('getByType')
+            ->willReturn([$partner]);
+
+        $provider = $this->createMock(PartnerTransactionProviderInterface::class);
+        $provider->expects($this->never())->method('findPartnerAccountAssociations');
+        $provider->expects($this->never())->method('countDistinctPartnersForAccount');
+
+        $service = new PartnerSearchService(
+            $repository,
+            $this->keywordExtractor,
+            $this->scoringEngine,
+            $provider
+        );
+
+        $results = $service->search('ACME Supplies', PartnerType::QUICK_ENTRY, 0, '   ');
+        $factors = $results[0]->factors();
+
+        $this->assertSame(0.0, $factors['account']);
+        $this->assertSame(1.2, $factors['clustering']);
     }
 
     public function testSearchCalculatesFactorsForScoring(): void

@@ -413,26 +413,26 @@ class TestDuplicateReviewService
     public $lastReason = null;
     public $lastDecidedBy = null;
 
-    public function approve($duplicateId, $reason, $decidedBy)
+    public function approve($duplicate, $decidedBy, $reason)
     {
         $this->approveWasCalled = true;
-        $this->lastDuplicateId = $duplicateId;
+        $this->lastDuplicateId = $duplicate->getDuplicateId();
         $this->lastReason = $reason;
         $this->lastDecidedBy = $decidedBy;
     }
 
-    public function reject($duplicateId, $reason, $decidedBy)
+    public function reject($duplicate, $decidedBy, $reason)
     {
         $this->rejectWasCalled = true;
-        $this->lastDuplicateId = $duplicateId;
+        $this->lastDuplicateId = $duplicate->getDuplicateId();
         $this->lastReason = $reason;
         $this->lastDecidedBy = $decidedBy;
     }
 
-    public function investigate($duplicateId, $reason, $decidedBy)
+    public function investigate($duplicate, $decidedBy, $reason)
     {
         $this->investigateWasCalled = true;
-        $this->lastDuplicateId = $duplicateId;
+        $this->lastDuplicateId = $duplicate->getDuplicateId();
         $this->lastReason = $reason;
         $this->lastDecidedBy = $decidedBy;
     }

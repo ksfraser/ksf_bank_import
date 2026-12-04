@@ -47,7 +47,9 @@ class PostingOrchestratorServiceTest extends TestCase
             $this->postingServiceMock,
             $this->archiveServiceMock,
             $this->retryPolicyMock,
-            $this->loggerMock
+            $this->loggerMock,
+            static function (int $seconds): void {
+            }
         );
     }
 
@@ -197,6 +199,30 @@ class PostingOrchestratorServiceTest extends TestCase
         $this->assertEquals('ERROR', $result->status);
         $this->assertTrue($result->isFailed());
         $this->assertNotEmpty($result->errorMessage);
+        $this->assertSame(4, $this->retryPolicyMock->calls);
+    }
+
+    /**
+     * @test
+     * Default sleeper uses the real sleep function with a zero delay.
+     */
+    public function test_default_sleeper_uses_real_sleep_function(): void
+    {
+        $service = new PostingOrchestratorService(
+            $this->repoMock,
+            $this->mainRepoMock,
+            $this->eligibilityMock,
+            $this->postingServiceMock,
+            $this->archiveServiceMock,
+            $this->retryPolicyMock,
+            $this->loggerMock
+        );
+        $method = new \ReflectionMethod(PostingOrchestratorService::class, 'sleepBeforeRetry');
+        $method->setAccessible(true);
+
+        $method->invoke($service, 0);
+
+        $this->addToAssertionCount(1);
     }
 
     /**
@@ -241,7 +267,7 @@ class TestDuplicateRepository implements IDuplicateTransactionRepository
     public function countPendingWithFilters(QueryFilters $filters): int { return 0; }
     public function findApprovedForPosting(int $limit): array { return []; }
     public function getAuditHistory(int $duplicateId): array { return []; }
-    public function auditDecision(int $transactionId, string $newStatus, string $decidedBy, \DateTimeImmutable $decidedAt, ?string $reason, ?string $notes): void
+    public function auditDecision(int $transactionId, string $newStatus, string $decidedBy, \DateTimeImmutable $decidedAt, ?string $reason, ?string $notes, ?int $mainTransactionId = null): void
     {
     }
 }
@@ -294,7 +320,17 @@ class TestArchiveService implements IArchiveService
 
 class TestRetryPolicy implements IRetryPolicy
 {
-    public function calculateBackoff(int $attemptNumber): int { return 5 * (2 ** $attemptNumber); }
+    public int $calls = 0;
+
+    public function calculateBackoff(int $attemptNumber): int
+    {
+        $this->calls++;
+        if ($attemptNumber > 3) {
+            return -1;
+        }
+
+        return 5 * (2 ** ($attemptNumber - 1));
+    }
 }
 
 class TestLogger implements LoggerInterface

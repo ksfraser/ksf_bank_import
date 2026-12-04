@@ -48,6 +48,8 @@ final class PostingOrchestratorService implements IPostingOrchestratorService
     private $retryPolicy;
     /** @var LoggerInterface */
     private $logger;
+    /** @var callable|null */
+    private $sleeper;
 
     /**
  * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
@@ -59,7 +61,8 @@ final class PostingOrchestratorService implements IPostingOrchestratorService
         ITransactionPostingService $postingService,
         IArchiveService $archiveService,
         IRetryPolicy $retryPolicy,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        ?callable $sleeper = null
     ) {
         $this->duplicateRepo = $duplicateRepo;
         $this->mainRepo = $mainRepo;
@@ -68,6 +71,7 @@ final class PostingOrchestratorService implements IPostingOrchestratorService
         $this->archiveService = $archiveService;
         $this->retryPolicy = $retryPolicy;
         $this->logger = $logger;
+        $this->sleeper = $sleeper;
     }
 
     /**
@@ -117,33 +121,73 @@ final class PostingOrchestratorService implements IPostingOrchestratorService
      */
     private function copyToMainTable(PostingRequestDTO $request): PostingResultDTO
     {
-        try {
-            // Copy to bi_transactions table
-            $mainTxnId = $this->postingService->copyApprovedTransaction(
-                $request->duplicateId,
-                $request->transactionCode,
-                $request->amount,
-                $request->decisionStatus
-            );
+        $retryAttempt = 1;
 
-            $this->logger->info(
-                "Transaction copied to main ledger",
-                [
-                    'main_txn_id' => $mainTxnId,
-                    'duplicate_id' => $request->duplicateId,
-                    'amount' => $request->amount
-                ]
-            );
+        while (true) {
+            try {
+                $mainTxnId = $this->postingService->copyApprovedTransaction(
+                    $request->duplicateId,
+                    $request->transactionCode,
+                    $request->amount,
+                    $request->decisionStatus
+                );
 
-            return PostingResultDTO::posted($request->duplicateId, $mainTxnId);
-        } catch (\Exception $e) {
-            // Log error (retry logic handled by caller with IRetryPolicy)
-            $this->logger->error(
-                "Failed to copy transaction to main table",
-                ['error' => $e->getMessage()]
-            );
-            throw $e;
+                $this->logger->info(
+                    "Transaction copied to main ledger",
+                    [
+                        'main_txn_id' => $mainTxnId,
+                        'duplicate_id' => $request->duplicateId,
+                        'amount' => $request->amount
+                    ]
+                );
+
+                return PostingResultDTO::posted($request->duplicateId, $mainTxnId);
+            } catch (\Exception $e) {
+                $delay = $this->retryPolicy->calculateBackoff($retryAttempt);
+
+                if ($delay < 0) {
+                    $this->logger->error(
+                        "Failed to copy transaction to main table",
+                        [
+                            'error' => $e->getMessage(),
+                            'duplicate_id' => $request->duplicateId,
+                            'retry_attempts' => $retryAttempt - 1,
+                        ]
+                    );
+                    throw $e;
+                }
+
+                $this->logger->warning(
+                    "Posting failed; retrying with exponential backoff",
+                    [
+                        'error' => $e->getMessage(),
+                        'duplicate_id' => $request->duplicateId,
+                        'retry_attempt' => $retryAttempt,
+                        'delay_seconds' => $delay,
+                    ]
+                );
+
+                $this->sleepBeforeRetry($delay);
+                $retryAttempt++;
+            }
         }
+    }
+
+    /**
+     * Sleep between retry attempts.
+     *
+     * @param int $seconds
+     * @return void
+     * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+     */
+    private function sleepBeforeRetry(int $seconds): void
+    {
+        if ($this->sleeper !== null) {
+            call_user_func($this->sleeper, $seconds);
+            return;
+        }
+
+        sleep($seconds);
     }
 
     /**

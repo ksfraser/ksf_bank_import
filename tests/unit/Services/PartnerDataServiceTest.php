@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Ksfraser\FaBankImport\Services\PartnerDataService;
 use Ksfraser\FaBankImport\Services\KeywordExtractorService;
 use Ksfraser\FaBankImport\Repository\PartnerDataRepositoryInterface;
+use Ksfraser\FaBankImport\Repository\PartnerTransactionProviderInterface;
 use Ksfraser\FaBankImport\Domain\ValueObjects\PartnerData;
 use Ksfraser\FaBankImport\Domain\ValueObjects\Keyword;
 use InvalidArgumentException;
@@ -37,6 +38,11 @@ class PartnerDataServiceTest extends TestCase
     private $mockExtractor;
 
     /**
+     * @var PartnerTransactionProviderInterface|\PHPUnit\Framework\MockObject\MockObject
+     */
+    private $mockProvider;
+
+    /**
      * Set up test dependencies
      */
     protected function setUp(): void
@@ -45,10 +51,12 @@ class PartnerDataServiceTest extends TestCase
         
         $this->mockRepository = $this->createMock(PartnerDataRepositoryInterface::class);
         $this->mockExtractor = $this->createMock(KeywordExtractorService::class);
+        $this->mockProvider = $this->createMock(PartnerTransactionProviderInterface::class);
         
         $this->service = new PartnerDataService(
             $this->mockRepository,
-            $this->mockExtractor
+            $this->mockExtractor,
+            $this->mockProvider
         );
     }
 
@@ -457,14 +465,104 @@ class PartnerDataServiceTest extends TestCase
     }
 
     /**
-     * Test rebuildPartnerKeywords throws exception
+     * Test rebuildPartnerKeywords deletes existing keywords and rebuilds from transactions
      */
-    public function testRebuildPartnerKeywordsThrowsException(): void
+    public function testRebuildPartnerKeywordsDeletesAndRebuildsFromTransactions(): void
     {
-        $this->expectException(\BadMethodCallException::class);
-        $this->expectExceptionMessage('rebuildPartnerKeywords() not yet implemented');
-        
-        $this->service->rebuildPartnerKeywords(1);
+        $this->mockProvider
+            ->expects($this->once())
+            ->method('findPartnerTransactions')
+            ->with(1, null)
+            ->willReturn([
+                [
+                    'partner_id' => 1,
+                    'partner_type' => 2,
+                    'partner_detail_id' => 3,
+                    'text' => 'shoppers drug mart',
+                ],
+            ]);
+
+        $this->mockExtractor
+            ->expects($this->once())
+            ->method('extractAsStrings')
+            ->with('shoppers drug mart')
+            ->willReturn(['shoppers', 'drug']);
+
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('deleteByPartner')
+            ->with(1, null)
+            ->willReturn(1);
+
+        $calls = [];
+        $this->mockRepository
+            ->expects($this->exactly(2))
+            ->method('incrementOccurrence')
+            ->willReturnCallback(function (...$args) use (&$calls): bool {
+                $calls[] = $args;
+                return true;
+            });
+
+        $this->assertSame(2, $this->service->rebuildPartnerKeywords(1));
+        $this->assertSame(
+            [
+                [1, 2, 3, 'shoppers', 1],
+                [1, 2, 3, 'drug', 1],
+            ],
+            $calls
+        );
+    }
+
+    /**
+     * Test rebuildPartnerKeywords counts only successful increments
+     */
+    public function testRebuildPartnerKeywordsSkipsFailedIncrements(): void
+    {
+        $this->mockProvider
+            ->method('findPartnerTransactions')
+            ->willReturn([
+                [
+                    'partner_id' => 1,
+                    'partner_type' => 2,
+                    'partner_detail_id' => 3,
+                    'text' => 'shoppers',
+                ],
+            ]);
+
+        $this->mockExtractor
+            ->method('extractAsStrings')
+            ->willReturn(['shoppers']);
+
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('deleteByPartner')
+            ->with(1, null);
+
+        $this->mockRepository
+            ->method('incrementOccurrence')
+            ->willReturn(false);
+
+        $this->assertSame(0, $this->service->rebuildPartnerKeywords(1));
+    }
+
+    /**
+     * Test rebuildPartnerKeywords forwards the partner type filter
+     */
+    public function testRebuildPartnerKeywordsPassesPartnerTypeFilterToProvider(): void
+    {
+        $this->mockProvider
+            ->expects($this->once())
+            ->method('findPartnerTransactions')
+            ->with(1, 2)
+            ->willReturn([]);
+
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('deleteByPartner')
+            ->with(1, 2)
+            ->willReturn(1);
+
+        $this->assertSame(0, $this->service->rebuildPartnerKeywords(1, 2));
     }
 
     /**

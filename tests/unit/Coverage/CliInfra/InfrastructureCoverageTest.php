@@ -492,9 +492,11 @@ class InfrastructureCoverageTest extends TestCase
         $pdo = new FakePdo();
         $migration = new CreatePartnerTables();
         $migration->up($pdo);
-        $this->assertCount(5, $pdo->execCalls);
+        $this->assertCount(1, $pdo->execCalls);
+        $this->assertStringContainsString('0_bi_partners_data', $pdo->execCalls[0]);
+        $this->assertStringContainsString('CONSTRAINT `idx` UNIQUE', $pdo->execCalls[0]);
         $migration->down($pdo);
-        $this->assertCount(6, $pdo->execCalls);
+        $this->assertCount(2, $pdo->execCalls);
 
         $failing = new FakePdo();
         $failing->execHandler = function (): void {
@@ -528,7 +530,9 @@ class InfrastructureCoverageTest extends TestCase
         $this->assertStringContainsString('occurrence_count', $one->description());
         $one->up($pdo);
         $one->down($pdo);
-        $this->assertCount(5, $pdo->execCalls);
+        $this->assertCount(9, $pdo->execCalls);
+        $this->assertStringContainsString('DROP INDEX IF EXISTS `idx`', implode("\n", $pdo->execCalls));
+        $this->assertStringContainsString('idx_partner_keyword', implode("\n", $pdo->execCalls));
 
         $two = new Migration002AddLastMatchedTs();
         $this->assertSame('20260416_150000_add_last_matched_ts', $two->name());
@@ -536,7 +540,7 @@ class InfrastructureCoverageTest extends TestCase
         $this->assertStringContainsString('last_matched_ts', $two->description());
         $two->up($pdo);
         $two->down($pdo);
-        $this->assertCount(8, $pdo->execCalls);
+        $this->assertCount(12, $pdo->execCalls);
     }
 
     public function testPartnerRepositoryPdoImplCrudAndSearch(): void

@@ -9,6 +9,9 @@ use Ksfraser\FaBankImport\Contracts\Logger;
 use Ksfraser\FaBankImport\Infrastructure\Config\EnvironmentConfig;
 use Ksfraser\FaBankImport\Infrastructure\Database\MigrationRunner;
 use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\CreatePartnerTables;
+use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\Migration001AddOccurrenceCount;
+use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\Migration002AddLastMatchedTs;
+use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\Migration003CreatePostingAuditTables;
 use PDO;
 
 /**
@@ -81,6 +84,9 @@ final class MigrationCommand implements Command
     {
         $this->migrations = [
             new CreatePartnerTables(),
+            new Migration001AddOccurrenceCount(),
+            new Migration002AddLastMatchedTs(),
+            new Migration003CreatePostingAuditTables(),
         ];
     }
 

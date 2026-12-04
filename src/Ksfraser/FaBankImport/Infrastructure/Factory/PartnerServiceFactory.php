@@ -10,6 +10,7 @@ use Ksfraser\FaBankImport\Application\Partner\PartnerSearchService;
 use Ksfraser\FaBankImport\Application\Partner\PartnerDataService;
 use Ksfraser\FaBankImport\Infrastructure\Database\PartnerRepositoryPdoImpl;
 use Ksfraser\FaBankImport\Contracts\PartnerRepository;
+use Ksfraser\FaBankImport\Repository\DatabasePartnerTransactionProvider;
 use PDO;
 
 /**
@@ -108,8 +109,9 @@ final class PartnerServiceFactory
         $repository = $this->createPartnerRepository($pdo);
         $extractor = $this->createKeywordExtractor();
         $scorer = $this->createScoringEngine();
+        $transactionProvider = new DatabasePartnerTransactionProvider();
 
-        return new PartnerSearchService($repository, $extractor, $scorer);
+        return new PartnerSearchService($repository, $extractor, $scorer, $transactionProvider);
     }
 
     /**

@@ -8,9 +8,10 @@ use Ksfraser\FaBankImport\Contracts\PartnerRepository;
 use Ksfraser\FaBankImport\Entity\PartnerEntity;
 use Ksfraser\FaBankImport\Entity\PartnerMatchResult;
 use Ksfraser\FaBankImport\Entity\PartnerType;
+use Ksfraser\FaBankImport\Repository\PartnerTransactionProviderInterface;
 
 /**
- * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+ * @BABOK FR-PROC-002 | FR-PROC-014 | BR-PROC-001 | UAT-PROC-001
 
  * PartnerSearchService
  * 
@@ -42,6 +43,7 @@ final class PartnerSearchService
         private readonly PartnerRepository $partnerRepository,
         private readonly KeywordExtractor $keywordExtractor,
         private readonly ScoringEngine $scoringEngine,
+        private readonly ?PartnerTransactionProviderInterface $transactionProvider = null,
     ) {}
 
     /**
@@ -58,16 +60,22 @@ final class PartnerSearchService
      * @param string $searchText Transaction description, bank reference, etc.
      * @param PartnerType $partnerType The type of partners to search for
      * @param int $limit Maximum results to return (default: unlimited)
+     * @param string|null $accountNumber Transaction bank account, when available
      * @return PartnerMatchResult[] Sorted by confidence (highest first)
      */
-    public function search(string $searchText, PartnerType $partnerType, int $limit = 0): array
-    {
+    public function search(
+        string $searchText,
+        PartnerType $partnerType,
+        int $limit = 0,
+        ?string $accountNumber = null
+    ): array {
         // Early return: empty search text
         if (empty(trim($searchText))) {
             return [];
         }
 
         $searchTextTrimmed = trim($searchText);
+        $accountNumber = $accountNumber !== null ? trim($accountNumber) : '';
 
         // Extract keywords from search text
         $searchKeywords = $this->keywordExtractor->extract($searchTextTrimmed);
@@ -75,10 +83,27 @@ final class PartnerSearchService
         // Fetch all candidate partners of this type
         $candidates = $this->partnerRepository->getByType($partnerType);
 
+        $accountsByPartner = [];
+        $clusterSize = 1;
+        if ($accountNumber !== '' && $this->transactionProvider !== null) {
+            $accountsByPartner = $this->groupAccountsByPartner(
+                $this->transactionProvider->findPartnerAccountAssociations()
+            );
+            $clusterSize = $this->transactionProvider->countDistinctPartnersForAccount($accountNumber);
+        }
+
         // Score each candidate and build results
         $results = [];
         foreach ($candidates as $candidate) {
-            $factors = $this->calculateFactors($searchTextTrimmed, $searchKeywords, $candidate);
+            $candidateAccounts = $accountsByPartner[$this->partnerKey($candidate)] ?? [];
+            $factors = $this->calculateFactors(
+                $searchTextTrimmed,
+                $searchKeywords,
+                $candidate,
+                $accountNumber,
+                $candidateAccounts,
+                $clusterSize
+            );
             $confidence = $this->calculateConfidence($factors);
 
             $results[] = new PartnerMatchResult(
@@ -115,11 +140,15 @@ final class PartnerSearchService
      * 
      * @param string $searchText Transaction description
      * @param PartnerType $partnerType Type of partner to auto-select
+     * @param string|null $accountNumber Transaction bank account, when available
      * @return PartnerMatchResult|null Best match if confidence >= 75%, null otherwise
      */
-    public function autoSelect(string $searchText, PartnerType $partnerType): ?PartnerMatchResult
-    {
-        $results = $this->search($searchText, $partnerType, 1);
+    public function autoSelect(
+        string $searchText,
+        PartnerType $partnerType,
+        ?string $accountNumber = null
+    ): ?PartnerMatchResult {
+        $results = $this->search($searchText, $partnerType, 1, $accountNumber);
 
         if (empty($results)) {
             return null;
@@ -161,12 +190,18 @@ final class PartnerSearchService
      * @param string $searchText Original search text
      * @param string[] $searchKeywords Extracted keywords from search text
      * @param PartnerEntity $candidate Partner being scored
+     * @param string $accountNumber Transaction account (empty when unavailable)
+     * @param string[] $candidateAccounts Accounts associated with the candidate
+     * @param int $clusterSize Distinct partners that have used the transaction account
      * @return array{substring: float, keyword: float, account: float, occurrence: float, recency: float, clustering: float}
      */
     private function calculateFactors(
         string $searchText,
         array $searchKeywords,
-        PartnerEntity $candidate
+        PartnerEntity $candidate,
+        string $accountNumber,
+        array $candidateAccounts,
+        int $clusterSize
     ): array {
         $partnerName = $candidate->name();
         $partnerKeywords = $this->keywordExtractor->extract($partnerName);
@@ -177,11 +212,65 @@ final class PartnerSearchService
         return [
             'substring' => $this->scoringEngine->calculateSubstringScore($searchText, $partnerName),
             'keyword' => $this->scoringEngine->calculateKeywordScore($searchKeywords, $partnerKeywords),
-            'account' => 0, // TODO: Implement account matching from partner data
+            'account' => $this->scoringEngine->calculateAccountScore($accountNumber, $candidateAccounts),
             'occurrence' => $this->scoringEngine->calculateOccurrenceMultiplier($candidate->occurrenceCount()),
             'recency' => $this->scoringEngine->calculateRecencyMultiplier($lastMatchedTs, new \DateTime()),
-            'clustering' => $this->scoringEngine->calculateClusteringBonus($candidate->name(), 1), // TODO: Get actual cluster size from DB
+            'clustering' => $this->scoringEngine->calculateClusteringBonus($accountNumber, $clusterSize),
         ];
+    }
+
+    /**
+     * Group repository account associations by candidate partner identity.
+     *
+     * The candidate entity has no branch/detail id, so associations are keyed
+     * by partner ID and type only; all branches of a partner contribute.
+     *
+     * @param array<int,array{partner_id:int|string,partner_type:int|string,account:string}> $associations
+     *
+     * @return array<string,string[]>
+     * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+     */
+    private function groupAccountsByPartner(array $associations): array
+    {
+        $grouped = [];
+
+        foreach ($associations as $association) {
+            $key = (int) $association['partner_id'] . ':' . (int) $association['partner_type'];
+            $grouped[$key][] = trim((string) $association['account']);
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * Build the lookup key used for a candidate partner.
+     *
+     * @param PartnerEntity $candidate Candidate partner
+     *
+     * @return string
+     * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+     */
+    private function partnerKey(PartnerEntity $candidate): string
+    {
+        return $candidate->id() . ':' . $this->partnerTypeId($candidate->type());
+    }
+
+    /**
+     * Map the domain partner type to the stored partner type id.
+     *
+     * @param PartnerType $type Partner type
+     *
+     * @return int Stored partner type id
+     * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+     */
+    private function partnerTypeId(PartnerType $type): int
+    {
+        return [
+            PartnerType::SUPPLIER->value => 1,
+            PartnerType::CUSTOMER->value => 2,
+            PartnerType::QUICK_ENTRY->value => 3,
+            PartnerType::BANK_TRANSFER->value => 4,
+        ][$type->value];
     }
 
     /**

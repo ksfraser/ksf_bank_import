@@ -11,8 +11,9 @@ use Ksfraser\FaBankImport\Infrastructure\Database\Migration;
 
  * Migration 001: Add occurrence_count to bi_partners_data
  * 
- * Adds occurrence_count column to track frequency of partner matches.
- * Used for occurrence-based scoring multiplier.
+ * Adds occurrence_count to track keyword frequency and replaces the legacy
+ * partner-level unique key with a keyword-level key so a partner can have
+ * multiple keyword rows.
  */
 final class Migration001AddOccurrenceCount implements Migration
 {
@@ -53,12 +54,25 @@ final class Migration001AddOccurrenceCount implements Migration
             ADD COLUMN `occurrence_count` INTEGER DEFAULT 1 AFTER `data`
         ");
 
-        // Ensure not null
         $pdo->exec("
             UPDATE `" . self::TABLE . "` SET `occurrence_count` = 1 WHERE `occurrence_count` IS NULL
         ");
 
-        // Add indexes
+        $pdo->exec("
+            ALTER TABLE `" . self::TABLE . "` 
+            DROP INDEX IF EXISTS `idx`
+        ");
+
+        $pdo->exec("
+            ALTER TABLE `" . self::TABLE . "` 
+            ADD CONSTRAINT `idx_partner_keyword` UNIQUE(
+                `partner_id`,
+                `partner_detail_id`,
+                `partner_type`,
+                `data`
+            )
+        ");
+
         $pdo->exec("
             ALTER TABLE `" . self::TABLE . "` 
             ADD INDEX `idx_partner_type_data` (`partner_type`, `data`)
@@ -77,8 +91,22 @@ final class Migration001AddOccurrenceCount implements Migration
     {
         $pdo->exec("
             ALTER TABLE `" . self::TABLE . "` 
-            DROP INDEX IF EXISTS `idx_partner_type_data`,
             DROP INDEX IF EXISTS `idx_occurrence_count`,
+            DROP INDEX IF EXISTS `idx_partner_type_data`,
+            DROP INDEX IF EXISTS `idx_partner_keyword`
+        ");
+
+        $pdo->exec("
+            ALTER TABLE `" . self::TABLE . "` 
+            ADD CONSTRAINT `idx` UNIQUE(
+                `partner_id`,
+                `partner_detail_id`,
+                `partner_type`
+            )
+        ");
+
+        $pdo->exec("
+            ALTER TABLE `" . self::TABLE . "` 
             DROP COLUMN IF EXISTS `occurrence_count`
         ");
     }

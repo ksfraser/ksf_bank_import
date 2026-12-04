@@ -39,6 +39,8 @@ final class PostingOrchestratorCoverageTest extends TestCase
     private $logger;
     /** @var \PHPUnit\Framework\MockObject\MockObject&IDuplicateTransactionRepository */
     private $duplicateRepo;
+    /** @var \PHPUnit\Framework\MockObject\MockObject&IRetryPolicy */
+    private $retry;
     private PostingOrchestratorService $service;
 
     protected function setUp(): void
@@ -49,7 +51,7 @@ final class PostingOrchestratorCoverageTest extends TestCase
         $this->eligibility = $this->createMock(IPostingEligibilityService::class);
         $this->posting = $this->createMock(ITransactionPostingService::class);
         $this->archive = $this->createMock(IArchiveService::class);
-        $retry = $this->createMock(IRetryPolicy::class);
+        $this->retry = $this->createMock(IRetryPolicy::class);
         $this->logger = $this->createMock(LoggerInterface::class);
 
         $this->service = new PostingOrchestratorService(
@@ -58,8 +60,10 @@ final class PostingOrchestratorCoverageTest extends TestCase
             $this->eligibility,
             $this->posting,
             $this->archive,
-            $retry,
-            $this->logger
+            $this->retry,
+            $this->logger,
+            static function (int $seconds): void {
+            }
         );
     }
 
@@ -83,12 +87,36 @@ final class PostingOrchestratorCoverageTest extends TestCase
     {
         $this->eligibility->method('determineEligibility')->willReturn('ELIGIBLE');
         $this->posting->method('copyApprovedTransaction')->willThrowException(new \RuntimeException('insert failed'));
+        $this->retry->expects($this->exactly(4))->method('calculateBackoff')->willReturnOnConsecutiveCalls(5, 10, 20, -1);
         $this->logger->expects($this->atLeastOnce())->method('error');
+        $this->logger->expects($this->exactly(3))->method('warning');
 
         $result = $this->service->executePosting($this->request());
 
         $this->assertTrue($result->isFailed());
         $this->assertSame('insert failed', $result->errorMessage);
+    }
+
+    public function testEligibleRetriesTransientFailureThenPosts(): void
+    {
+        $this->eligibility->method('determineEligibility')->willReturn('ELIGIBLE');
+        $calls = 0;
+        $this->posting->expects($this->exactly(2))
+            ->method('copyApprovedTransaction')
+            ->willReturnCallback(static function () use (&$calls): int {
+                $calls++;
+                if ($calls === 1) {
+                    throw new \RuntimeException('deadlock');
+                }
+
+                return 99;
+            });
+        $this->retry->expects($this->once())->method('calculateBackoff')->with(1)->willReturn(5);
+
+        $result = $this->service->executePosting($this->request());
+
+        $this->assertTrue($result->isSuccessful());
+        $this->assertSame(99, $result->mainTransactionId);
     }
 
     public function testSkipArchives(): void

@@ -76,6 +76,12 @@ Review and process staged bank transactions into FA transactions, or link them t
 ### FR-PROC-013 — Master data assist
 - The system shall support “Add Customer” and “Add Vendor” actions when needed.
 
+### FR-PROC-014 — Partner matching and keyword index
+- When matching a staged transaction to a partner, the system shall score candidates using the six factors: substring, keyword, account, occurrence, recency, and clustering.
+- The system shall derive the account factor from settled transactions associated with the candidate partner, and the clustering factor from the number of distinct partners that have used the transaction account.
+- The system shall support rebuilding a partner’s keyword index from its settled transactions.
+- The system shall auto-select a candidate only when its confidence meets the configured threshold, and shall update the selected partner’s occurrence count and last-matched timestamp.
+
 ## Implementation Anchors
 - Page/controller: [process_statements.php](../../process_statements.php)
 - Handler routing: [src/Ksfraser/FaBankImport/TransactionProcessor.php](../../src/Ksfraser/FaBankImport/TransactionProcessor.php)

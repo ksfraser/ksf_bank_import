@@ -59,6 +59,26 @@ class MigrationCommandCoverageTest extends TestCase
         }
     }
 
+    public function testDefaultMigrationsIncludePartnerSchemaEvolution(): void
+    {
+        $command = (new \ReflectionClass(MigrationCommand::class))->newInstanceWithoutConstructor();
+
+        $register = new \ReflectionMethod(MigrationCommand::class, 'registerMigrations');
+        $register->setAccessible(true);
+        $register->invoke($command);
+
+        $property = new \ReflectionProperty(MigrationCommand::class, 'migrations');
+        $property->setAccessible(true);
+        $migrations = $property->getValue($command);
+
+        $this->assertSame([
+            '20260416_140000_create_partner_tables',
+            '20260416_140000_add_occurrence_count',
+            '20260416_150000_add_last_matched_ts',
+            '20261201_090000_create_posting_audit_tables',
+        ], array_map(fn($migration) => $migration->name(), $migrations));
+    }
+
     public function testConstructorWrapsConnectionFailure(): void
     {
         $_ENV['DB_HOST'] = '127.0.0.1';
@@ -100,7 +120,7 @@ class MigrationCommandCoverageTest extends TestCase
     {
         $pdo = $this->makePdo([], [0], []);
         $pdo->execHandler = function (string $sql) {
-            if (stripos($sql, 'CREATE TABLE IF NOT EXISTS `bi_partners_data`') !== false) {
+            if (stripos($sql, 'CREATE TABLE IF NOT EXISTS `0_bi_partners_data`') !== false) {
                 return new \PDOException('up failed');
             }
 
@@ -149,7 +169,7 @@ class MigrationCommandCoverageTest extends TestCase
 
         $pdo = $this->makePdo([], [1], [$migration->name()]);
         $pdo->execHandler = function (string $sql) {
-            if (stripos($sql, 'DROP TABLE IF EXISTS bi_partners_data') !== false) {
+            if (stripos($sql, 'DROP TABLE IF EXISTS `0_bi_partners_data`') !== false) {
                 return new \PDOException('down failed');
             }
 

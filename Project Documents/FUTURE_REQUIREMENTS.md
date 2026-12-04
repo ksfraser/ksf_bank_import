@@ -19,21 +19,12 @@ item from this backlog. Do not add `FUT-*` IDs to RTMs.
 
 | ID | Priority | Area | Item |
 |---|---|---|---|
-| FUT-001 | P1 | Partner matching | Use real account data in the 6-factor score |
-| FUT-002 | P1 | Partner matching | Use real cluster size in the clustering bonus |
 | FUT-003 | P2 | Partner matching | Per-partner-type clustering factors |
 | FUT-004 | P2 | Partner matching | Field-weighted keyword scoring |
 | FUT-005 | P2 | Partner matching | Keyword-position weighting |
 | FUT-006 | P3 | Partner matching | Learn from user overrides / ML scoring |
-| FUT-007 | P1 | Partner data | Implement `rebuildPartnerKeywords()` |
 | FUT-008 | P2 | Import pipeline | Parser self-registration instead of hardcoded list |
 | FUT-009 | P2 | OFX/QFX | Configurable memo matching and chunk delimiters |
-| FUT-010 | P1 | Posting | Implement `TransactionPostingService` |
-| FUT-011 | P1 | Posting | Implement `RetryPolicyService` |
-| FUT-012 | P1 | Posting | Adapt/wire `ArchiveService` to `IArchiveService` |
-| FUT-013 | P2 | Posting | Archive/posting audit/status migrations |
-| FUT-014 | P2 | Posting | End-to-end posting integration tests |
-| FUT-015 | P1 | Posting | Wire `PostingOrchestratorService` into production |
 | FUT-016 | P2 | Configuration | Make `DEFAULT_DAYS_SPREAD` configurable |
 | FUT-017 | P2 | FA integration | Refactor bank-account access to `fa_bank_accounts` |
 | FUT-018 | P2 | FA integration | Pair transfers as `BankTransfer`, not credit/debit |
@@ -53,14 +44,15 @@ slice's code and tests exist.
 | Phase | Scope | Depends on | Exit criteria |
 |---|---|---|---|
 | **0 — Baseline (done)** | Restore defensive guards, remove dead duplicates, 100% coverage, CI gate green | — | `phpunit` + `ci_gate` pass; no uncommitted production work |
-| **1A — Partner scoring correctness** | `FUT-007` rebuild keywords, `FUT-001` real account score, `FUT-002` real cluster size | Existing scoring engine, partner repositories | Account and cluster values come from the repository; `rebuildPartnerKeywords()` is callable; unit tests cover match/no-match and single/clustered accounts |
-| **1B — Posting core** | `FUT-010` `TransactionPostingService`, `FUT-011` `RetryPolicyService`, `FUT-012` `IArchiveService` adapter | Phase 0, existing posting interfaces | Concrete services satisfy the interfaces; orchestrator runs against real service implementations in unit tests; posting remains unreachable from production until Phase 2 |
-| **2 — Integration hardening** | `FUT-013` audit/status migrations, `FUT-014` end-to-end posting tests, `FUT-015` production wiring; partner `FUT-003`–`005`; import `FUT-008`–`009`; FA/config `FUT-016`–`020` | Phases 1A/1B | Review → archive → post → retry/failure works against the real schema; production composition root invokes the orchestrator; all promoted FRs are in RTMs |
+| **1A — Partner scoring correctness (done)** | Real account score, real cluster size, keyword rebuild — promoted to `FR-PROC-014` | Existing scoring engine, partner repositories | Account and cluster values come from the repository; `rebuildPartnerKeywords()` is callable; unit tests cover match/no-match and single/clustered accounts |
+| **1B — Posting core (done)** | `TransactionPostingService`, `RetryPolicyService`, `ArchiveServiceAdapter` — promoted into `FR-IMP-004` | Phase 0, existing posting interfaces | Concrete services satisfy the interfaces; orchestrator runs against real service implementations in unit tests; posting is now reachable from production via `php app.php post` |
+| **2 — Integration hardening** | Partner `FUT-003`–`005`; import `FUT-008`–`009`; FA/config `FUT-016`–`020` | Phases 1A/1B | Review → archive → post → retry/failure works against the real schema; all promoted FRs are in RTMs |
 | **3 — Polish and observability** | `FUT-006` override learning, `FUT-021` real performance metrics, `FUT-022` deep link validation, `FUT-023` partner-subselect ownership, `FUT-024` QuickEntry provider | Phase 2 | Remaining TODO/placeholder comments are resolved or documented; no new canonical FR without code/tests; gate remains green |
 
-**Immediate next step:** Phase 1A. It unlocks the most user-visible matching
-quality improvement and does not depend on the posting schema work. Start with
-`FUT-007`, then `FUT-001`/`FUT-002` so the repository shape is settled once.
+**Immediate next step:** Phase 2 (integration hardening), continuing with the
+partner/import/config items. Phase 1A is complete and promoted to
+`FR-PROC-014`; Phase 1B, `FUT-013`, `FUT-014`, and `FUT-015` are complete and
+promoted into `FR-IMP-004`. Their completed work is no longer tracked here.
 
 **Promotion checkpoint:** at the end of each phase, add/update the owning
 feature's `FR-*`, RTM row, and `@BABOK` tags, then remove the completed
@@ -69,16 +61,6 @@ feature's `FR-*`, RTM row, and `@BABOK` tags, then remove the completed
 ---
 
 ## A. Partner matching and data quality
-
-### FUT-001 — Use real account data in the 6-factor score (P1)
-**Evidence:** `src/Ksfraser/FaBankImport/Application/Partner/PartnerSearchService.php:180` currently sets `'account' => 0` with `TODO: Implement account matching from partner data`. `ScoringEngine::calculateAccountScore()` already exists.
-**Current state:** Five of six factors are live; account matching is dead code.
-**Done when:** Partner account associations are loaded (repository query), passed into `calculateFactors()`, and covered by unit tests for match/no-match.
-
-### FUT-002 — Use real cluster size in the clustering bonus (P1)
-**Evidence:** `PartnerSearchService.php:183` passes a hardcoded cluster size of `1` with `TODO: Get actual cluster size from DB`.
-**Current state:** `calculateClusteringBonus()` is always `1.2`, so clustering cannot differentiate partners.
-**Done when:** A repository method returns the number of distinct partners/patterns for the account, and scoring tests cover single vs clustered accounts.
 
 ### FUT-003 — Per-partner-type clustering factors (P2)
 **Evidence:** `Project Documents/CLUSTERING_BONUS_EXPLAINED.md` §Future Enhancements proposes `0.3` supplier, `0.2` customer, `0.1` quick-entry factors.
@@ -100,11 +82,6 @@ feature's `FR-*`, RTM row, and `@BABOK` tags, then remove the completed
 **Current state:** No override feedback loop exists.
 **Done when:** Overrides are recorded with old/new partner, and a documented (initially non-ML) adjustment policy is applied and tested.
 
-### FUT-007 — Implement `rebuildPartnerKeywords()` (P1)
-**Evidence:** `src/Ksfraser/FaBankImport/Services/PartnerDataService.php:328` throws `BadMethodCallException('rebuildPartnerKeywords() not yet implemented')`.
-**Current state:** There is no supported way to rebuild the keyword index after data changes.
-**Done when:** The service deletes existing partner keywords, reads partner transactions, re-extracts keywords, persists occurrence counts, and is covered by tests.
-
 ---
 
 ## B. Import pipeline
@@ -122,36 +99,6 @@ feature's `FR-*`, RTM row, and `@BABOK` tags, then remove the completed
 ---
 
 ## C. Duplicate review and posting
-
-### FUT-010 — Implement `TransactionPostingService` (P1)
-**Evidence:** `PostingOrchestratorService` depends on `ITransactionPostingService` (`.../Posting/PostingOrchestratorService.php:59`), but no production class implements it. `STORY_3_4_IMPLEMENTATION_STATUS.md` still lists it as not created.
-**Current state:** Only test doubles implement the interface.
-**Done when:** Approved duplicates are copied to `bi_transactions` with idempotency, audit fields, and error handling; unit tests cover success, duplicate post, and failure.
-
-### FUT-011 — Implement `RetryPolicyService` (P1)
-**Evidence:** `PostingOrchestratorService.php:61` depends on `IRetryPolicy`; no production implementation exists.
-**Current state:** Retry is documented but unavailable.
-**Done when:** Exponential backoff/max-attempt policy is implemented and tested; posting failures use it.
-
-### FUT-012 — Adapt/wire `ArchiveService` to `IArchiveService` (P1)
-**Evidence:** `src/Ksfraser/FaBankImport/Import/Services/Archive/ArchiveService.php:36` is `class ArchiveService` (no interface), exposes `archiveRejected()`/`archiveForInvestigation()`, while `IArchiveService` requires `archive(int, string, string = ''): bool`.
-**Current state:** Orchestrator cannot use the existing archive service without an adapter.
-**Done when:** An adapter (or interface implementation) maps the existing methods to `IArchiveService::archive()` and is tested.
-
-### FUT-013 — Archive/posting audit/status migrations (P2)
-**Evidence:** `STORY_3_4_IMPLEMENTATION_STATUS.md` lists missing archive, GL-posting-audit, and posting-status tables. `sql/migrations/` has only duplicate-table, transactions-table, and `last_matched_ts` migrations.
-**Current state:** Posting audit persistence is incomplete.
-**Done when:** Idempotent migrations exist for archive, posting audit, and retry/status tracking, with indexes documented.
-
-### FUT-014 — End-to-end posting integration tests (P2)
-**Evidence:** `STORY_3_4_IMPLEMENTATION_STATUS.md` Phase 5 lists `tests/integration/TransactionPostingIntegrationTest.php` as not created.
-**Current state:** Orchestrator unit tests use mocks only.
-**Done when:** Review → archive → post → retry/failure flows run against the real repositories/schema.
-
-### FUT-015 — Wire `PostingOrchestratorService` into production (P1)
-**Evidence:** `PostingOrchestratorService` is only instantiated in unit tests (`rg "new PostingOrchestrator"` finds tests only).
-**Current state:** The posting workflow is not reachable from the admin/CLI paths.
-**Done when:** The orchestrator is constructed by the app/CLI composition root and invoked from the review/posting action, with an integration test.
 
 ---
 
@@ -217,11 +164,15 @@ These were proposed in older docs but are present in code:
 - **Recency decay** — `ScoringEngine::calculateRecencyMultiplier()` with 365-day half-life.
 - **Occurrence multiplier** — `ScoringEngine::calculateOccurrenceMultiplier()`.
 - **Occurrence/last-matched persistence** — `occurrence_count` and `last_matched_ts` migrations.
-- **Posting eligibility service** — `PostingEligibilityService` exists and has unit tests; the “NOT CREATED YET” note in `STORY_3_4_IMPLEMENTATION_STATUS.md:262` is stale.
+- **Account scoring from settled transactions** — `FR-PROC-014`; `DatabasePartnerTransactionProvider::findPartnerAccountAssociations()` feeds `ScoringEngine::calculateAccountScore()`.
+- **Real account cluster size** — `FR-PROC-014`; `DatabasePartnerTransactionProvider::countDistinctPartnersForAccount()` feeds `ScoringEngine::calculateClusteringBonus()`.
+- **Keyword index rebuild** — `FR-PROC-014`; `PartnerDataService::rebuildPartnerKeywords()` reads settled transactions through `PartnerTransactionProviderInterface`.
+- **Posting eligibility service** — `PostingEligibilityService` exists and has unit tests.
+- **Posting core services** — `TransactionPostingService`, `RetryPolicyService`, and `ArchiveServiceAdapter` implement the posting interfaces and are covered by unit tests.
+- **Posting archive/audit/status migrations** — `Migration003CreatePostingAuditTables` creates the archive, posting audit, and posting status tables plus the `source`, `duplicate_id`, and `decision_status` columns.
 
 ## Stale documentation to correct during the docs pass
 
-- `STORY_3_4_IMPLEMENTATION_STATUS.md` — still says `PostingEligibilityService` is not created.
 - `PHASE_2_2_SERVICE_IMPLEMENTATION_ANALYSIS.md` — lists parser/validator/transformer/orchestrator interfaces as pending; verify current tree before using it as a source.
 - `ARCHITECTURE_REFACTORING_BLUEPRINT.md` — Phase 2/3/4 still marked pending; confirm each item before promoting.
 - `ImportUploadForm.php:33` — the namespace TODO is stale (the file is already namespaced); keep only the parser-registry part as FUT-008.

@@ -89,6 +89,7 @@ interface IDuplicateTransactionRepository
      * @param DateTimeImmutable $decidedAt
      * @param string|null $reason
      * @param string|null $notes
+     * @param int|null $mainTransactionId Main bi_transactions row created by posting
      * @return void
  * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
      */
@@ -98,6 +99,7 @@ interface IDuplicateTransactionRepository
         string $decidedBy,
         DateTimeImmutable $decidedAt,
         ?string $reason,
-        ?string $notes
+        ?string $notes,
+        ?int $mainTransactionId = null
     ): void;
 }

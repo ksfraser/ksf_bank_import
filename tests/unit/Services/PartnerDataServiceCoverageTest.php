@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Ksfraser\FaBankImport\Services\PartnerDataService;
 use Ksfraser\FaBankImport\Services\KeywordExtractorService;
 use Ksfraser\FaBankImport\Repository\PartnerDataRepositoryInterface;
+use Ksfraser\FaBankImport\Repository\PartnerTransactionProviderInterface;
 use Ksfraser\FaBankImport\Domain\ValueObjects\PartnerData;
 
 /**
@@ -21,12 +22,20 @@ final class PartnerDataServiceCoverageTest extends TestCase
     /** @var PartnerDataService */
     private $service;
 
+    /** @var PartnerTransactionProviderInterface|\PHPUnit\Framework\MockObject\MockObject */
+    private $provider;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->repository = $this->createMock(PartnerDataRepositoryInterface::class);
-        $this->service = new PartnerDataService($this->repository, new KeywordExtractorService());
+        $this->provider = $this->createMock(PartnerTransactionProviderInterface::class);
+        $this->service = new PartnerDataService(
+            $this->repository,
+            new KeywordExtractorService(),
+            $this->provider
+        );
     }
 
     public function testSaveDelegatesToTheRepository(): void
@@ -158,11 +167,29 @@ final class PartnerDataServiceCoverageTest extends TestCase
         $this->assertSame('shoppers', $top[0]['data']);
     }
 
-    public function testRebuildPartnerKeywordsIsNotImplemented(): void
+    public function testRebuildPartnerKeywordsDeletesExistingKeywordsAndStoresExtractedOnes(): void
     {
-        $this->expectException(\BadMethodCallException::class);
-        $this->expectExceptionMessage('rebuildPartnerKeywords() not yet implemented');
+        $this->provider->expects($this->once())
+            ->method('findPartnerTransactions')
+            ->with(1, null)
+            ->willReturn([
+                [
+                    'partner_id' => 1,
+                    'partner_type' => 2,
+                    'partner_detail_id' => 3,
+                    'text' => 'shoppers drug mart',
+                ],
+            ]);
 
-        $this->service->rebuildPartnerKeywords(1);
+        $this->repository->expects($this->once())
+            ->method('deleteByPartner')
+            ->with(1, null)
+            ->willReturn(1);
+
+        $this->repository->expects($this->exactly(3))
+            ->method('incrementOccurrence')
+            ->willReturn(true);
+
+        $this->assertSame(3, $this->service->rebuildPartnerKeywords(1));
     }
 }

@@ -128,23 +128,23 @@ final class AdminReviewService
         switch ($request->decision) {
             case 'APPROVED':
                 $this->duplicateReviewService->approve(
-                    $request->duplicateId,
-                    $request->reason ?? '',
-                    $decidedBy
+                    $duplicate,
+                    $decidedBy,
+                    $request->reason ?? ''
                 );
                 break;
             case 'REJECTED':
                 $this->duplicateReviewService->reject(
-                    $request->duplicateId,
-                    $request->reason ?? '',
-                    $decidedBy
+                    $duplicate,
+                    $decidedBy,
+                    $request->reason ?? ''
                 );
                 break;
             case 'INVESTIGATE':
                 $this->duplicateReviewService->investigate(
-                    $request->duplicateId,
-                    $request->reason ?? '',
-                    $decidedBy
+                    $duplicate,
+                    $decidedBy,
+                    $request->reason ?? ''
                 );
                 break;
         }

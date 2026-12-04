@@ -44,9 +44,22 @@ if (!$autoloadFound) {
 use Ksfraser\FaBankImport\Cli\Kernel;
 use Ksfraser\FaBankImport\Cli\Commands\TrainingCommand;
 use Ksfraser\FaBankImport\Cli\Commands\MigrationCommand;
+use Ksfraser\FaBankImport\Cli\Commands\PostingCommand;
 use Ksfraser\FaBankImport\Infrastructure\Logger\FileLogger;
 use Ksfraser\FaBankImport\Infrastructure\Error\ErrorHandler;
 use Ksfraser\FaBankImport\Infrastructure\Factory\PartnerServiceFactory;
+use Ksfraser\FaBankImport\Import\Services\Archive\ArchiveService;
+use Ksfraser\FaBankImport\Import\Services\Posting\ArchiveServiceAdapter;
+use Ksfraser\FaBankImport\Import\Services\Posting\PostingEligibilityService;
+use Ksfraser\FaBankImport\Import\Services\Posting\PostingOrchestratorService;
+use Ksfraser\FaBankImport\Import\Services\Posting\RetryPolicyService;
+use Ksfraser\FaBankImport\Import\Services\Posting\TransactionPostingService;
+use Ksfraser\FaBankImport\Repositories\ArchiveRepository;
+use Ksfraser\FaBankImport\Repositories\DuplicateTransactionRepository;
+use Ksfraser\FaBankImport\Repositories\PostingTransactionRepository;
+use ksfraser\CommonDb\Adapter\PdoDbAdapter;
+use Monolog\Handler\StreamHandler;
+use Monolog\Logger as PsrLogger;
 
 try {
     // Get PDO connection (would normally come from config)
@@ -86,6 +99,41 @@ try {
     // Register migration command
     $migrationCommand = new MigrationCommand($logger);
     $kernel->register($migrationCommand);
+
+    // Register posting command (FUT-015 production wiring)
+    $dbAdapter = new PdoDbAdapter($pdo);
+    $duplicateRepository = new DuplicateTransactionRepository($dbAdapter);
+    $postingRepository = new PostingTransactionRepository($dbAdapter);
+    $archiveRepository = new ArchiveRepository($dbAdapter);
+
+    $psrLogger = new PsrLogger('ksf_bank_import');
+    $psrLogger->pushHandler(new StreamHandler($logPath, PsrLogger::INFO));
+
+    $archiveService = new ArchiveService(
+        $duplicateRepository,
+        $archiveRepository,
+        $psrLogger
+    );
+
+    $postingService = new TransactionPostingService(
+        $duplicateRepository,
+        $postingRepository,
+        $psrLogger,
+        $dbAdapter
+    );
+
+    $postingOrchestrator = new PostingOrchestratorService(
+        $duplicateRepository,
+        $postingRepository,
+        new PostingEligibilityService(),
+        $postingService,
+        new ArchiveServiceAdapter($archiveService),
+        new RetryPolicyService(),
+        $psrLogger
+    );
+
+    $postingCommand = new PostingCommand($postingOrchestrator, $logger, $errorHandler);
+    $kernel->register($postingCommand);
 
     // Run the kernel
     exit($kernel->runFromArgv($argv));

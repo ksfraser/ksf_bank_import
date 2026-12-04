@@ -9,10 +9,12 @@ namespace Ksfraser\FaBankImport\Services;
 use Ksfraser\FaBankImport\Domain\ValueObjects\PartnerData;
 use Ksfraser\FaBankImport\Domain\Exceptions\PartnerDataNotFoundException;
 use Ksfraser\FaBankImport\Repository\PartnerDataRepositoryInterface;
+use Ksfraser\FaBankImport\Repository\PartnerTransactionProviderInterface;
+use Ksfraser\FaBankImport\Repository\DatabasePartnerTransactionProvider;
 use InvalidArgumentException;
 
 /**
- * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+ * @BABOK FR-PROC-002 | FR-PROC-014 | BR-PROC-001 | UAT-PROC-001
 
  * Service for partner data CRUD operations
  *
@@ -37,19 +39,27 @@ class PartnerDataService
     private KeywordExtractorService $extractor;
 
     /**
+     * @var PartnerTransactionProviderInterface|null Transaction source
+     */
+    private $transactionProvider;
+
+    /**
  * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Constructor
      *
-     * @param PartnerDataRepositoryInterface $repository Partner data repository
-     * @param KeywordExtractorService        $extractor  Keyword extraction service
+     * @param PartnerDataRepositoryInterface       $repository          Partner data repository
+     * @param KeywordExtractorService              $extractor           Keyword extraction service
+     * @param PartnerTransactionProviderInterface|null $transactionProvider Optional transaction source
  * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function __construct(
         PartnerDataRepositoryInterface $repository,
-        KeywordExtractorService $extractor
+        KeywordExtractorService $extractor,
+        ?PartnerTransactionProviderInterface $transactionProvider = null
     ) {
         $this->repository = $repository;
         $this->extractor = $extractor;
+        $this->transactionProvider = $transactionProvider;
     }
 
     /**
@@ -307,24 +317,37 @@ class PartnerDataService
  * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Rebuild keywords for a partner from current transaction data
      *
-     * This method would be used to reprocess existing transactions and rebuild
-     * the keyword index. Implementation requires access to transaction data.
+     * Removes the partner's existing keywords, reads their settled transactions,
+     * extracts keywords from each transaction, and persists occurrence counts.
      *
      * @param int      $partnerId   Partner ID
      * @param int|null $partnerType Optional partner type filter
      *
-     * @return int Number of keywords rebuilt
-     * @todo Implement when transaction access is available
+     * @return int Number of keyword occurrences rebuilt
  * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function rebuildPartnerKeywords(int $partnerId, ?int $partnerType = null): int
     {
-        // TODO: This would:
-        // 1. Delete existing keywords for partner
-        // 2. Find all transactions for partner
-        // 3. Extract keywords from transaction memos/descriptions
-        // 4. Save new keywords with occurrence counts
-        
-        throw new \BadMethodCallException('rebuildPartnerKeywords() not yet implemented');
+        $provider = $this->transactionProvider ?? new DatabasePartnerTransactionProvider();
+        $transactions = $provider->findPartnerTransactions($partnerId, $partnerType);
+
+        $this->repository->deleteByPartner($partnerId, $partnerType);
+
+        $rebuiltCount = 0;
+        foreach ($transactions as $transaction) {
+            $keywords = $this->extractor->extractAsStrings($transaction['text']);
+            foreach ($keywords as $keyword) {
+                if ($this->incrementKeywordOccurrence(
+                    (int) $transaction['partner_id'],
+                    (int) $transaction['partner_type'],
+                    (int) $transaction['partner_detail_id'],
+                    $keyword
+                )) {
+                    $rebuiltCount++;
+                }
+            }
+        }
+
+        return $rebuiltCount;
     }
 }

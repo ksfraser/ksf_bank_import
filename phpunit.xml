@@ -29,6 +29,12 @@
             <exclude>./tests/unit/views/SupplierPartnerTypeViewFinalTest.php</exclude>
             <exclude>./tests/unit/views/CustomerPartnerTypeViewV2Test.php</exclude>
         </testsuite>
+        <testsuite name="Application">
+            <directory suffix="Test.php">./tests/Application</directory>
+        </testsuite>
+        <testsuite name="Unit">
+            <directory suffix="Test.php">./tests/Unit</directory>
+        </testsuite>
         <testsuite name="HTML">
             <directory suffix="Test.php">./tests/HTML</directory>
         </testsuite>
