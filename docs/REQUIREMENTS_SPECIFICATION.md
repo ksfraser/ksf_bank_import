@@ -181,6 +181,7 @@ The system SHALL create bank transfers in FrontAccounting using the standard add
 - AC-006.3: Both transactions linked to transfer ID
 - AC-006.4: Transaction status updated to "processed"
 - AC-006.5: Failure triggers rollback of transaction updates
+- AC-006.6: Original bank-sent Cr/Dr direction (transactionDC) is preserved in bankTransactionDC and NOT overwritten when transactions are paired, preventing backwards journal entries
 
 **Business Value:** Critical - Core integration requirement  
 **Test Cases:** TC-006-A through TC-006-E  
@@ -202,7 +203,8 @@ The system SHALL validate all transfer data before creating FrontAccounting tran
 - AC-007.3: Amount must be positive and non-zero
 - AC-007.4: Date must be valid format
 - AC-007.5: Memo must not be empty
-- AC-007.6: Clear error messages for each validation failure
+- AC-007.6: Original bank-sent Cr/Dr direction is used (not overwritten by pairing) to determine correct FROM/TO account assignment
+- AC-007.7: Clear error messages for each validation failure
 
 **Business Value:** High - Prevents data integrity issues  
 **Test Cases:** TC-007-A through TC-007-F  

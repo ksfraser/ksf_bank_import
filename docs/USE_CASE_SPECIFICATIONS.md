@@ -316,6 +316,7 @@ This document covers all primary and alternative flows for:
 7. System determines transfer direction:
    - FROM account = transaction with "D" (Debit)
    - TO account = transaction with "C" (Credit)
+   - **Bank-sent direction is preserved:** The original transactionDC as sent by the bank (including Manulife OFX "transfer status") is retained in `bankTransactionDC` and is NOT overwritten when transactions are paired. This prevents journal entries from posting backwards when the wrong leg of a pair is selected first.
 8. System creates bank transfer in FrontAccounting:
    - FROM account
    - TO account
@@ -370,8 +371,9 @@ This document covers all primary and alternative flows for:
 
 1. System detects both transactions have same DC indicator (both D or both C)
 2. System displays error: "Cannot determine transfer direction - same DC indicator"
-3. Finance Clerk reviews DC indicators
-4. **Go to UC-003: Handle Processing Exception**
+3. System retains original bank-sent direction in bankTransactionDC for each transaction
+4. Finance Clerk reviews DC indicators
+5. **Go to UC-003: Handle Processing Exception**
 
 #### A5: FrontAccounting API Error
 
@@ -911,6 +913,7 @@ This document covers all primary and alternative flows for:
 |---------|-------------|----------|-------------|
 | BR-DIR-001 | Debit (D) = FROM account | MUST | System |
 | BR-DIR-002 | Credit (C) = TO account | MUST | System |
+| BR-DIR-003 | Bank-sent Cr/Dr direction retained in bankTransactionDC and NOT overwritten by pairing | MUST | System |
 | BR-AMOUNT-001 | Amount always positive | MUST | System |
 | BR-DATE-001 | Use earlier date | MUST | System |
 

@@ -109,6 +109,9 @@ class BiLineItemModel extends GenericFaInterface
     /** @var FaBankAccounts */
     protected $fa_bank_accounts;
 
+    /** @var string Original Cr/Dr direction as sent by the bank, retained for correct journal posting */
+    protected $bankTransactionDC;
+
     /**
  * @BABOK FR-PROC-001, FR-PROC-002, FR-PROC-003, FR-PROC-009, FR-PROC-012 | BR-PROC-001 | UAT-PROC-001
      * Constructor for BiLineItemModel.
@@ -134,6 +137,7 @@ class BiLineItemModel extends GenericFaInterface
     private function initialize(array $trz, array $vendor_list, array $optypes): void
     {
         $this->transactionDC = $trz['transactionDC'];
+        $this->bankTransactionDC = $trz['transactionDC'] ?? 'C';
         $this->determineTransactionTypeLabel();
         $this->memo = $trz['memo'];
         $this->our_account = $trz['our_account'];
@@ -274,6 +278,17 @@ class BiLineItemModel extends GenericFaInterface
     public function isPaired(): bool
     {
         return false;
+    }
+
+    /**
+     * Get the original Cr/Dr direction as sent by the bank.
+     *
+     * @return string The original transactionDC from the bank import ('C' or 'D').
+     * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+     */
+    public function getBankTransactionDC(): string
+    {
+        return $this->bankTransactionDC ?? 'C';
     }
 
     /**

@@ -1,26 +1,40 @@
 
 
 Code Coverage Report:        
-  2026-12-04 21:55:49        
+  2026-12-06 18:59:00        
                              
  Summary:                    
-  Classes:  0.92% (3/325)    
-  Methods:  1.70% (36/2115)  
-  Lines:    2.13% (287/13453)
+  Classes:  3.38% (11/325)   
+  Methods:  2.27% (48/2117)  
+  Lines:    1.25% (168/13451)
 
-Ksfraser\FaBankImport\Application\Partner\Keyword
-  Methods:  20.00% ( 1/ 5)   Lines:  50.00% (  4/  8)
-Ksfraser\FaBankImport\Application\Partner\KeywordExtractor
-  Methods:  66.67% ( 2/ 3)   Lines:  96.67% ( 29/ 30)
-Ksfraser\FaBankImport\Application\Partner\PartnerDataService
-  Methods: 100.00% ( 7/ 7)   Lines: 100.00% ( 68/ 68)
-Ksfraser\FaBankImport\Application\Partner\PartnerSearchService
-  Methods:  75.00% ( 6/ 8)   Lines:  88.75% ( 71/ 80)
-Ksfraser\FaBankImport\Application\Partner\ScoringEngine
-  Methods:  85.71% ( 6/ 7)   Lines:  98.21% ( 55/ 56)
-Ksfraser\FaBankImport\Application\Partner\TrainingService
-  Methods: 100.00% ( 2/ 2)   Lines: 100.00% ( 28/ 28)
-Ksfraser\FaBankImport\Entity\PartnerEntity
-  Methods: 100.00% ( 7/ 7)   Lines: 100.00% ( 13/ 13)
-Ksfraser\FaBankImport\Entity\PartnerMatchResult
-  Methods:  71.43% ( 5/ 7)   Lines:  90.48% ( 19/ 21)
+Ksfraser\FaBankImport\BankTransferTransaction
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  5/  5)
+Ksfraser\FaBankImport\CustomerTransaction
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  5/  5)
+Ksfraser\FaBankImport\ManualTransaction
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  5/  5)
+Ksfraser\FaBankImport\MatchedTransaction
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  5/  5)
+Ksfraser\FaBankImport\QuickEntryTransaction
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  5/  5)
+Ksfraser\FaBankImport\SpecialCaseTransaction
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  5/  5)
+Ksfraser\FaBankImport\SupplierTransaction
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  5/  5)
+Ksfraser\FaBankImport\Transaction
+  Methods:  78.57% (11/14)   Lines:  93.59% ( 73/ 78)
+Ksfraser\FaBankImport\TransactionFactoryImp
+  Methods:  50.00% ( 1/ 2)   Lines:  96.88% ( 31/ 32)
+Ksfraser\FaBankImport\Views\AddCustomerButton
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  4/  4)
+Ksfraser\FaBankImport\Views\AddNoButton
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  4/  4)
+Ksfraser\FaBankImport\Views\AddVendorButton
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  4/  4)
+Ksfraser\FaBankImport\Views\ToggleTransactionRow
+  Methods:  66.67% ( 2/ 3)   Lines:  80.00% (  4/  5)
+Ksfraser\FaBankImport\Views\ToggleTransactionTypeButton
+  Methods:  66.67% ( 2/ 3)   Lines:  75.00% (  3/  4)
+Ksfraser\FaBankImport\Views\TransactionTypeLabel
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% ( 10/ 10)

@@ -403,22 +403,28 @@ final class TransactionTest extends ProcessingTestCase
     }
 
     /**
-     * A paired transaction is typed as a Bank Transfer, not Credit/Debit.
+     * A paired transaction retains the bank's original Cr/Dr direction.
+     *
+     * setAsPaired() sets the pairing flag and display label but must NOT
+     * overwrite transactionDC, otherwise the journal entry posts backwards.
      *
      * @return void
      */
-    public function test_a_paired_transaction_is_typed_as_bank_transfer(): void
+    public function test_a_paired_transaction_retains_bank_direction(): void
     {
         $transaction = new TestTransaction($this->row('D'));
         $this->assertSame('D', $transaction->transactionDC);
+        $this->assertSame('D', $transaction->getBankTransactionDC());
         $this->assertSame('Debit', $transaction->transactionTypeLabel);
         $this->assertFalse($transaction->isPaired());
 
         $transaction->setAsPaired();
 
         $this->assertTrue($transaction->isPaired());
-        $this->assertSame('B', $transaction->transactionDC);
-        $this->assertSame('Bank Transfer', $transaction->transactionTypeLabel);
+        // transactionDC must remain the bank-sent value, not 'B'
+        $this->assertSame('D', $transaction->transactionDC);
+        $this->assertSame('D', $transaction->getBankTransactionDC());
+        $this->assertSame('Debit', $transaction->transactionTypeLabel);
         $this->assertSame('Bank Transfer', $transaction->oplabel);
     }
 

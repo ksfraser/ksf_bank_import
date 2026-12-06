@@ -81,6 +81,11 @@ abstract class Transaction
 	protected $fa_bank_accounts;	//!<object
 	protected $bankAccountProvider;	//!<BankAccountDetailsProviderInterface
 //
+// Original Cr/Dr direction as sent by the bank (e.g. Manulife OFX "transfer status").
+// Retained so paired transfers post to the journal in the correct direction even
+// after setAsPaired() changes the display type.
+	public $bankTransactionDC;	//!< string
+//
 	protected $matched;	//!<bool
 	protected $created;	//!<bool
 	protected $HasPair = false;	//!<bool
@@ -96,6 +101,8 @@ abstract class Transaction
 		//$this->optypes = $optypes;  //passed into bi_lineitems
 //display_notification( __FILE__ . "::" . __LINE__ . "::" . print_r( $trz, true ) );
 		$this->transactionDC = $trz['transactionDC'];
+		// Retain the original bank-sent direction before any display/pairing override.
+		$this->bankTransactionDC = $trz['transactionDC'] ?? 'C';
 		$this->memo = $trz['memo'];
 		$this->our_account = $trz['our_account'];
 		$this->valueTimestamp = $trz['valueTimestamp'];
@@ -375,8 +382,10 @@ abstract class Transaction
 	/**
  * Mark this transaction as a paired bank transfer.
  *
- * Paired transfers are typed as BankTransfer (transactionDC='B') rather than
- * Credit/Debit, so both legs of the transfer settle together.
+ * Paired transfers are displayed as BankTransfer (transactionDC='B') but the
+ * original Cr/Dr direction from the bank is retained in $bankTransactionDC so
+ * the journal entry posts in the correct direction. Do NOT overwrite
+ * transactionDC here - that would lose the direction the bank sent.
  *
  * @return void
  * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
@@ -384,9 +393,25 @@ abstract class Transaction
 	function setAsPaired(): void
 	{
 		$this->HasPair = true;
-		$this->transactionDC = 'B';
+		// Keep $this->transactionDC as the bank-sent value (C or D). Only the
+		// display label and pairing flag change.
 		$this->determineTransactionTypeLabel();
 		$this->oplabel = 'Bank Transfer';
+	}
+
+	/**
+ * Get the original Cr/Dr direction as sent by the bank.
+ *
+ * This is retained separately from $transactionDC because setAsPaired() may
+ * change $transactionDC for display purposes while the journal entry must use
+ * the bank's original direction.
+ *
+ * @return string The original transactionDC from the bank import ('C' or 'D').
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function getBankTransactionDC(): string
+	{
+		return $this->bankTransactionDC ?? 'C';
 	}
 	/**
  * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001

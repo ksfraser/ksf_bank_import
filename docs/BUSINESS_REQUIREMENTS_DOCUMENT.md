@@ -175,6 +175,7 @@ Implement an automated paired transfer processing system that:
 - **Business Rule:** 
   - Debit (D) transaction = Money leaving = FROM account
   - Credit (C) transaction = Money arriving = TO account
+  - **Bank-sent direction must be preserved:** The original transactionDC as sent by the bank (including Manulife OFX "transfer status") is retained in `bankTransactionDC` and is NOT overwritten when a transaction is marked as paired. This prevents journal entries from posting backwards when the wrong leg of a pair is selected first.
 - **Priority:** MUST HAVE
 - **Success Metric:** 99% accuracy in direction determination
 
