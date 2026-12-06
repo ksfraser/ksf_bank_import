@@ -404,9 +404,11 @@ abstract class Transaction
  *
  * This is retained separately from $transactionDC because setAsPaired() may
  * change $transactionDC for display purposes while the journal entry must use
- * the bank's original direction.
+ * the bank's original direction. The value may be 'C' (Credit/In), 'D'
+ * (Debit/Out), or 'B' (Bank Transfer / ambiguous) when the bank's OFX parser
+ * could not distinguish direction from the memo.
  *
- * @return string The original transactionDC from the bank import ('C' or 'D').
+ * @return string The original transactionDC from the bank import.
  * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
 	 */
 	function getBankTransactionDC(): string

@@ -185,9 +185,33 @@ class BankTransferTransactionHandler extends AbstractTransactionHandler
             
             // Determine FROM/TO accounts based on transaction direction
             $transactionDC = $transaction['transactionDC'];
-            
-            if ($transactionDC === 'C' || $transactionDC === 'B') {
+
+            // Bank-sent direction may be ambiguous ('B' for bank transfer) when the
+            // OFX/QFX parser cannot distinguish "Transfer To" from "Transfer From".
+            // In that case, inspect the memo/name for direction keywords:
+            //   "Transfer To ..."  = money going OUT  (Debit/D)
+            //   "Transfer From ..." = money coming IN  (Credit/C)
+            $directionResolved = false;
+            if ($transactionDC === 'B') {
+                $searchText = strtoupper((
+                    $transaction['transactionTitle'] ?? ''
+                ) . ' ' . (
+                    $transaction['memo'] ?? ''
+                ) . ' ' . (
+                    $transactionPostData['comment'] ?? ''
+                ));
+                if (strpos($searchText, 'TRANSFER TO') !== false) {
+                    $transactionDC = 'D';
+                    $directionResolved = true;
+                } elseif (strpos($searchText, 'TRANSFER FROM') !== false) {
+                    $transactionDC = 'C';
+                    $directionResolved = true;
+                }
+            }
+
+            if ($transactionDC === 'C' || ($transactionDC === 'B' && !$directionResolved)) {
                 // Credit: Money coming IN (FROM partner TO our account)
+                // Fallback: ambiguous 'B' with no memo direction defaults to credit
                 $bttrf->set("ToBankAccount", $ourAccount['id']);
                 $bttrf->set("FromBankAccount", $partnerBankAccountId);
             } elseif ($transactionDC === 'D') {
@@ -196,7 +220,8 @@ class BankTransferTransactionHandler extends AbstractTransactionHandler
                 $bttrf->set("ToBankAccount", $partnerBankAccountId);
             } else {
                 return $this->createErrorResult(
-                    "Invalid transaction DC type: {$transactionDC}"
+                    "Invalid transaction DC type: " . $transaction['transactionDC'] .
+                    ($directionResolved ? ' (could not resolve from memo)' : '')
                 );
             }
             

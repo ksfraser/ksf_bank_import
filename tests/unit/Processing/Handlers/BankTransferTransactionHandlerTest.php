@@ -274,11 +274,14 @@ final class BankTransferTransactionHandlerTest extends ProcessingTestCase
     }
 
     /**
-     * A bank transfer marker is treated like a credit.
+     * A bank transfer marker with "Transfer To" in the memo is treated as outgoing (Debit).
+     *
+     * Manulife OFX often marks both legs of a transfer as 'B'. The memo/name is
+     * inspected to determine direction: "Transfer To ..." means money going OUT.
      *
      * @return void
      */
-    public function test_a_bank_transfer_marker_is_treated_as_a_credit(): void
+    public function test_a_bank_transfer_marker_with_transfer_to_is_treated_as_debit(): void
     {
         $result = $this->handler->process(
             $this->transaction('B'),
@@ -289,8 +292,82 @@ final class BankTransferTransactionHandlerTest extends ProcessingTestCase
         );
 
         $this->assertTrue($result->isSuccess());
+        // "Transfer to savings" → money going OUT → FROM our account TO partner
+        $this->assertSame(1, $result->getData('from_account'));
+        $this->assertSame(2, $result->getData('to_account'));
+    }
+
+    /**
+     * A bank transfer marker with "Transfer From" in the memo is treated as incoming (Credit).
+     *
+     * @return void
+     */
+    public function test_a_bank_transfer_marker_with_transfer_from_is_treated_as_credit(): void
+    {
+        $transaction = $this->transaction('B');
+        $transaction['transactionTitle'] = 'Transfer from savings';
+
+        $result = $this->handler->process(
+            $transaction,
+            ['partnerId' => 2],
+            1,
+            '',
+            ['id' => 1, 'bank_account_name' => 'Chequing']
+        );
+
+        $this->assertTrue($result->isSuccess());
+        // "Transfer from savings" → money coming IN → FROM partner TO our account
         $this->assertSame(2, $result->getData('from_account'));
         $this->assertSame(1, $result->getData('to_account'));
+    }
+
+    /**
+     * An ambiguous bank transfer marker ('B' with no direction keywords) falls
+     * back to credit behavior for backward compatibility.
+     *
+     * @return void
+     */
+    public function test_an_ambiguous_bank_transfer_marker_falls_back_to_credit(): void
+    {
+        $transaction = $this->transaction('B');
+        $transaction['transactionTitle'] = 'Some other transfer';
+
+        $result = $this->handler->process(
+            $transaction,
+            ['partnerId' => 2],
+            1,
+            '',
+            ['id' => 1, 'bank_account_name' => 'Chequing']
+        );
+
+        $this->assertTrue($result->isSuccess());
+        // No direction keywords → fallback to credit (IN)
+        $this->assertSame(2, $result->getData('from_account'));
+        $this->assertSame(1, $result->getData('to_account'));
+    }
+
+    /**
+     * A bank transfer marker with comment direction is resolved from the comment.
+     *
+     * @return void
+     */
+    public function test_a_bank_transfer_marker_direction_from_comment(): void
+    {
+        $transaction = $this->transaction('B');
+        $transaction['transactionTitle'] = 'Generic transfer';
+
+        $result = $this->handler->process(
+            $transaction,
+            ['partnerId' => 2, 'comment' => 'Transfer To External Account'],
+            1,
+            '',
+            ['id' => 1, 'bank_account_name' => 'Chequing']
+        );
+
+        $this->assertTrue($result->isSuccess());
+        // Comment contains "Transfer To" → outgoing
+        $this->assertSame(1, $result->getData('from_account'));
+        $this->assertSame(2, $result->getData('to_account'));
     }
 
     /**
