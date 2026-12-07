@@ -6,6 +6,10 @@ use Ksfraser\FaBankImport\Factories\TransactionTypeFactory;
 use Ksfraser\FaBankImport\Services\TransactionViewService;
 use Ksfraser\FaBankImport\Services\TransactionService;
 use Ksfraser\FaBankImport\Repositories\TransactionRepository;
+use Ksfraser\FaBankImport\Repositories\GcSplitRepository;
+use Ksfraser\FaBankImport\Repositories\DuplicateTransactionRepository;
+use Ksfraser\FaBankImport\Repositories\Interfaces\IGcSplitRepository;
+use Ksfraser\FaBankImport\Repositories\Interfaces\IDuplicateTransactionRepository;
 use Ksfraser\FaBankImport\Views\HtmlTransactionView;
 use Ksfraser\FaBankImport\Services\SimpleCommandBus;
 use Ksfraser\FaBankImport\Services\EventDispatcher;
@@ -17,6 +21,10 @@ use Ksfraser\FaBankImport\Controllers\AdminController;
 use Ksfraser\FaBankImport\Controllers\BankImportController;
 use Ksfraser\FaBankImport\Config\Config;
 use Ksfraser\FaBankImport\Database\TransactionQueryBuilder;
+use Ksfraser\FaBankImport\Import\Services\Posting\GcJournalPostingService;
+use Ksfraser\FaBankImport\Import\Services\Posting\Interfaces\IGcJournalPostingService;
+use ksfraser\CommonDb\Adapter\FaDbAdapter;
+use ksfraser\CommonDb\Contract\DbConnectionInterface;
 
 /**
  * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
@@ -165,6 +173,38 @@ class Container
         return $this->getSingletonService(BankImportController::class, function() {
             return new BankImportController();
         });
+    }
+
+    /** * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+*/
+    public function getGcSplitRepository(): IGcSplitRepository
+    {
+        return $this->services[IGcSplitRepository::class]
+            ?? $this->services[IGcSplitRepository::class] = new GcSplitRepository();
+    }
+
+    /** * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+*/
+    public function getGcJournalPostingService(): IGcJournalPostingService
+    {
+        return $this->services[IGcJournalPostingService::class]
+            ?? $this->services[IGcJournalPostingService::class] = new GcJournalPostingService(
+                $this->getGcSplitRepository(),
+                $this->getDuplicateTransactionRepository(),
+                new FaDbAdapter(),
+                new \Psr\Log\NullLogger()
+            );
+    }
+
+    /** * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+ * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+*/
+    public function getDuplicateTransactionRepository(): IDuplicateTransactionRepository
+    {
+        return $this->services[IDuplicateTransactionRepository::class]
+            ?? $this->services[IDuplicateTransactionRepository::class] = new DuplicateTransactionRepository();
     }
 
     /** * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001

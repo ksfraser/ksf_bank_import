@@ -112,6 +112,15 @@ class BiLineItemModel extends GenericFaInterface
     /** @var string Original Cr/Dr direction as sent by the bank, retained for correct journal posting */
     protected $bankTransactionDC;
 
+    /** @var string Transaction source (e.g. 'gc_journal' for GnuCash imports) */
+    protected $source;
+
+    /** @var array GC split rows from bi_gc_splits staging table */
+    protected $gcSplits = [];
+
+    /** @var int Count of unmapped GC splits (no FA GL account) */
+    protected $gcUnmappedSplitCount = 0;
+
     /**
  * @BABOK FR-PROC-001, FR-PROC-002, FR-PROC-003, FR-PROC-009, FR-PROC-012 | BR-PROC-001 | UAT-PROC-001
      * Constructor for BiLineItemModel.
@@ -156,6 +165,9 @@ class BiLineItemModel extends GenericFaInterface
         $this->amount = $trz['transactionAmount'];
         $this->vendor_list = $vendor_list;
         $this->optypes = $optypes;
+        $this->source = $trz['source'] ?? '';
+        $this->gcSplits = $trz['gc_splits'] ?? [];
+        $this->gcUnmappedSplitCount = $this->countUnmappedGcSplits();
     }
 
     /**
@@ -195,6 +207,14 @@ class BiLineItemModel extends GenericFaInterface
      */
     public function setPartnerType(): void
     {
+        // GC journal imports use their own partner type; the view renders
+        // GC split rows instead of the normal partner-type dropdown.
+        if ($this->isGcTransaction()) {
+            $this->partnerType = 'GC';
+            $this->oplabel = "GC Journal";
+            return;
+        }
+
         switch ($this->transactionDC) {
             case 'C':
                 $this->partnerType = 'CU';
@@ -301,5 +321,72 @@ class BiLineItemModel extends GenericFaInterface
     public function findPaired(): int
     {
         return 0;
+    }
+
+    /**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     * Whether this transaction is a GnuCash journal import (source='gc_journal').
+     *
+     * @return bool True when the transaction source is 'gc_journal'.
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function isGcTransaction(): bool
+    {
+        return $this->source === 'gc_journal';
+    }
+
+    /**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     * Get the GC split rows for this transaction.
+     *
+     * @return array<int,array<string,mixed>> Split rows with keys: line_no, gc_account_code,
+     *   gc_account_name, split_amount, split_dc, split_memo, is_bank_split, fa_gl_account
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function getGcSplits(): array
+    {
+        return $this->gcSplits;
+    }
+
+    /**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     * Count of GC splits that lack an FA GL account mapping.
+     *
+     * @return int Number of unmapped splits.
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function getGcUnmappedSplitCount(): int
+    {
+        return $this->gcUnmappedSplitCount;
+    }
+
+    /**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     * Whether any GC split is unmapped (blocks posting until mapped).
+     *
+     * @return bool True when at least one split has no FA GL account.
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function hasUnmappedGcSplits(): bool
+    {
+        return $this->gcUnmappedSplitCount > 0;
+    }
+
+    /**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     * Count unmapped GC splits from the staged split data.
+     *
+     * @return int Count of splits with null/empty fa_gl_account.
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    private function countUnmappedGcSplits(): int
+    {
+        $count = 0;
+        foreach ($this->gcSplits as $split) {
+            if (!isset($split['fa_gl_account']) || $split['fa_gl_account'] === null || $split['fa_gl_account'] === '') {
+                $count++;
+            }
+        }
+        return $count;
     }
 }

@@ -418,7 +418,9 @@ class BiLineItemView
 	 */
 	function displayPartnerType()
 	{
-		switch( $_POST['partnerType'][$this->id] ) 
+		$postedType = isset($_POST['partnerType'][$this->id]) ? $_POST['partnerType'][$this->id] : $this->partnerType;
+
+		switch( $postedType ) 
 		{
 			case 'SP':
 				$this->displaySupplierPartnerType( $this->id, (array) $this->matching_trans );
@@ -440,37 +442,118 @@ class BiLineItemView
 				//Matched an existing item
 				if( isset( $this->matching_trans[0] ) )
 				{
-					//if( isset( $this->matching_trans[0] ) )
-					//{
-						hidden("partnerId_$this->id", $this->matching_trans[0]['type'] );
-					//}
-					//if( isset( $this->matching_trans[0]['type_no'] ) )
-					//{
-						hidden("partnerDetailId_$this->id", $this->matching_trans[0]['type_no'] );
-						hidden("trans_no_$this->id", $this->matching_trans[0]['type_no'] );
-					//}
-					//if( isset( $this->matching_trans[0]['type'] ) )
-					//{
-						hidden("trans_type_$this->id", $this->matching_trans[0]['type'] );
-					//}
-					//if( isset( $this->memo ) )
-					//{
-						hidden("memo_$this->id", $this->memo );
-					//}
-					//if( isset( $this->transactionTitle ) )
-					//{
-						hidden("title_$this->id", $this->transactionTitle );
-					//}
+					hidden("partnerId_$this->id", $this->matching_trans[0]['type'] );
+					hidden("partnerDetailId_$this->id", $this->matching_trans[0]['type_no'] );
+					hidden("trans_no_$this->id", $this->matching_trans[0]['type_no'] );
+					hidden("trans_type_$this->id", $this->matching_trans[0]['type'] );
+					hidden("memo_$this->id", $this->memo );
+					hidden("title_$this->id", $this->transactionTitle );
 				}
+				break;
+			case 'GC':      // GnuCash journal import
+				$this->displayGcSplitRows();
 				break;
 		}
 
-			// text_input( "Invoice_$this->id", 0, 6, '', _("Invoice to Allocate Payment:") ) );
-		label_row(
+			label_row(
 			(_("Comment:")),
 			text_input( "comment_$this->id", $this->memo, strlen($this->memo), '', _("Comment:") )
 		);
- 		label_row("", submit("ProcessTransaction[$this->id]",_("Process"),false, '', 'default'));
+
+		// GC journal actions: "Edit GC Mapping" when unmapped splits exist,
+		// otherwise "Use GC Values" to post via the journal posting service.
+		if ($this->lineItemModel->isGcTransaction()) {
+			if ($this->lineItemModel->hasUnmappedGcSplits()) {
+				label_row(
+					_("GC Mapping:"),
+					submit("EditGcMapping[$this->id]", _("Edit GC Mapping"), false, '', 'default')
+				);
+			} else {
+				label_row(
+					_("GC Journal:"),
+					submit("UseGcValues[$this->id]", _("Use GC Values"), false, '', 'default')
+				);
+			}
+		} else {
+ 			label_row("", submit("ProcessTransaction[$this->id]",_("Process"),false, '', 'default'));
+		}
+	}
+
+	/**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+	 * Render GC split rows as an inline mapping table.
+	 *
+	 * Shows each split's GC account, amount, DC, memo, and FA GL account
+	 * mapping status. Unmapped splits are highlighted for manual resolution.
+	 *
+	 * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+	 */
+	function displayGcSplitRows()
+	{
+		$splits = $this->lineItemModel->getGcSplits();
+		if (empty($splits)) {
+			label_row(_("GC Splits:"), _("No split data available"));
+			return;
+		}
+
+		$id = $this->id;
+		echo "<fieldset style='margin:10px 0;border:1px solid #0066cc;padding:10px;'>";
+		echo "<legend style='color:#0066cc;'>" . _("GC Split Lines") . " (" . count($splits) . ")</legend>";
+		start_table(TABLESTYLE, "width='100%'");
+
+		// Header
+		echo "<thead><tr>";
+		echo "<th>" . _("Line") . "</th>";
+		echo "<th>" . _("GC Account Code") . "</th>";
+		echo "<th>" . _("GC Account Name") . "</th>";
+		echo "<th>" . _("Amount") . "</th>";
+		echo "<th>" . _("DC") . "</th>";
+		echo "<th>" . _("Memo") . "</th>";
+		echo "<th>" . _("FA GL Account") . "</th>";
+		echo "<th>" . _("Bank Split") . "</th>";
+		echo "</tr></thead>";
+
+		echo "<tbody>";
+		$lineNo = 0;
+		foreach ($splits as $split) {
+			$lineNo++;
+			$isBank = !empty($split['is_bank_split']);
+			$faGl = $split['fa_gl_account'] ?? null;
+			$isMapped = $faGl !== null && $faGl !== '';
+			$mappedClass = $isMapped ? 'style="color:green;"' : 'style="color:red;"';
+			$mappedLabel = $isMapped ? $faGl : _("UNMAPPED");
+			$bankLabel = $isBank ? _("Yes") : _("No");
+
+			echo "<tr>";
+			echo "<td>" . htmlspecialchars((string)$split['line_no']) . "</td>";
+			echo "<td>" . htmlspecialchars($split['gc_account_code'] ?? '') . "</td>";
+			echo "<td>" . htmlspecialchars($split['gc_account_name'] ?? '') . "</td>";
+			echo "<td align='right'>" . htmlspecialchars((string)$split['split_amount']) . "</td>";
+			echo "<td>" . htmlspecialchars($split['split_dc']) . "</td>";
+			echo "<td>" . htmlspecialchars($split['split_memo'] ?? '') . "</td>";
+			echo "<td $mappedClass>" . htmlspecialchars($mappedLabel) . "</td>";
+			echo "<td>" . htmlspecialchars($bankLabel) . "</td>";
+			echo "</tr>";
+
+			// Hidden field to carry the FA GL account mapping back on POST
+			$glVal = $faGl ?? '';
+			hidden("gc_fa_gl_" . $id . "[" . $split['gc_split_id'] . "]", $glVal);
+		}
+		echo "</tbody>";
+		end_table();
+
+		// Mapping editor for unmapped splits
+		$unmapped = array_filter($splits, function($s) {
+			return !isset($s['fa_gl_account']) || $s['fa_gl_account'] === null || $s['fa_gl_account'] === '';
+		});
+		if (!empty($unmapped)) {
+			echo "<p style='color:red;'>" . sprintf(
+				_("%d split(s) lack an FA GL account mapping. Click 'Edit GC Mapping' to resolve."),
+				count($unmapped)
+			) . "</p>";
+		}
+
+		echo "</fieldset>";
 	}
 	/**//*****************************************************************
 	* Display as a row

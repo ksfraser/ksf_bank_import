@@ -8,11 +8,16 @@ use Ksfraser\FaBankImport\Services\TransactionViewService;
 
 use Ksfraser\FaBankImport\Commands\ProcessTransactionCommand;
 use Ksfraser\FaBankImport\Middleware\AuthMiddleware;
+use Ksfraser\FaBankImport\Import\Services\Posting\DTOs\GcJournalPostingRequestDTO;
+use Ksfraser\FaBankImport\Import\Services\Posting\DTOs\GcSplitRow;
+use Ksfraser\FaBankImport\Import\Services\Posting\GcJournalPostingService;
+use Ksfraser\FaBankImport\Repositories\Interfaces\IGcSplitRepository;
+use DateTimeImmutable;
 
 
 /**
  * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
-
+ 
  */
 class BankImportController_MVC
 {
@@ -47,16 +52,6 @@ class BankImportController_MVC
             $viewService = $this->container->getTransactionViewService($transaction);
             echo $viewService->display();
         }
-    }
-
-    /** * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
- * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
-*/
-    private function loadTransactions(): array
-    {
-        // Get transactions from database
-        $result = db_query("SELECT * FROM bi_transactions WHERE status = ?", ['pending']);
-        return $this->fetchRows($result);
     }
 
     /** * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
@@ -162,6 +157,17 @@ class BankImportController extends AbstractController
             return;
         }
 
+        // Handle GC journal actions
+        if (isset($command['type']) && $command['type'] === 'UseGcValues') {
+            $this->handleUseGcValues($command['id']);
+            return;
+        }
+
+        if (isset($command['type']) && $command['type'] === 'EditGcMapping') {
+            $this->handleEditGcMapping($command['id']);
+            return;
+        }
+
         try {
             $processCommand = new ProcessTransactionCommand(
                 $command['id'],
@@ -177,5 +183,85 @@ class BankImportController extends AbstractController
                 'error' => $e->getMessage()
             ]);
         }
+    }
+
+    /**
+     * Handle "Use GC Values" action: post the GC transaction as a journal entry.
+     *
+     * @param int $transactionId
+     * @return void
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    private function handleUseGcValues(int $transactionId): void
+    {
+        $transaction = $this->findTransaction($transactionId);
+        if (!$transaction) {
+            $this->render('transactions/list', [
+                'transactions' => $this->container->getTransactionService()->getPendingTransactions(),
+                'error' => "Transaction not found: $transactionId"
+            ]);
+            return;
+        }
+
+        $gcSplitRepo = $this->container->getGcSplitRepository();
+        $splits = $gcSplitRepo->findSplitsByTransactionCode($transaction['transactionCode'] ?? '');
+
+        $dtoSplits = [];
+        foreach ($splits as $split) {
+            $dtoSplits[] = GcSplitRow::fromArray($split);
+        }
+
+        $request = new GcJournalPostingRequestDTO(
+            (int) $transaction['id'],
+            strval($transaction['transactionCode'] ?? ''),
+            (float) $transaction['amount'],
+            'APPROVED',
+            $_SESSION['user_id'] ?? 'system',
+            new DateTimeImmutable('now'),
+            $dtoSplits,
+            false, // gstFlag - UI concern, default off
+            'GC journal import'
+        );
+
+        $postingService = $this->container->getGcJournalPostingService();
+        $result = $postingService->postGcJournal($request);
+
+        $transactions = $this->container->getTransactionService()->getPendingTransactions();
+
+        if ($result->isSuccessful()) {
+            $this->render('transactions/list', [
+                'transactions' => $transactions,
+                'success' => "GC journal posted: {$result->jeLineCount} lines for transaction {$transaction['transactionCode']}"
+            ]);
+        } elseif ($result->hasUnmapped()) {
+            $this->render('transactions/list', [
+                'transactions' => $transactions,
+                'error' => "Cannot post: " . count($result->unmappedSplitIds) . " split(s) lack an FA GL account mapping. Edit the mapping first."
+            ]);
+        } else {
+            $this->render('transactions/list', [
+                'transactions' => $transactions,
+                'error' => "GC journal posting failed: " . $result->errorMessage
+            ]);
+        }
+    }
+
+    /**
+     * Handle "Edit GC Mapping" action: refresh the page showing the GC split
+     * mapping table so the user can resolve unmapped splits.
+     *
+     * @param int $transactionId
+     * @return void
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    private function handleEditGcMapping(int $transactionId): void
+    {
+        // The mapping table is already rendered inline by BiLineItemView.
+        // This action just refreshes the page so the user sees the split rows.
+        $transactions = $this->container->getTransactionService()->getPendingTransactions();
+        $this->render('transactions/list', [
+            'transactions' => $transactions,
+            'info' => "Edit the FA GL account for any UNMAPPED splits, then click 'Use GC Values'."
+        ]);
     }
 }
