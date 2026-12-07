@@ -12,6 +12,7 @@ use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\CreatePartnerTables
 use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\Migration001AddOccurrenceCount;
 use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\Migration002AddLastMatchedTs;
 use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\Migration003CreatePostingAuditTables;
+use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\Migration004CreateGcSplitTables;
 use PDO;
 
 /**
@@ -87,6 +88,7 @@ final class MigrationCommand implements Command
             new Migration001AddOccurrenceCount(),
             new Migration002AddLastMatchedTs(),
             new Migration003CreatePostingAuditTables(),
+            new Migration004CreateGcSplitTables(),
         ];
     }
 

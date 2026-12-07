@@ -35,6 +35,9 @@
         <testsuite name="Unit">
             <directory suffix="Test.php">./tests/Unit</directory>
         </testsuite>
+        <testsuite name="Import Parsers">
+            <directory suffix="Test.php">./tests/Import/Parsers</directory>
+        </testsuite>
         <testsuite name="HTML">
             <directory suffix="Test.php">./tests/HTML</directory>
         </testsuite>

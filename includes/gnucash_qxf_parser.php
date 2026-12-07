@@ -153,10 +153,24 @@ class gnucash_qxf_parser extends \parser
                 $valueNum = '0';
                 $valueDen = '1';
                 if (isset($valueNodes[0])) {
+                    // QXF format: <sp:value><comm:num>500000</comm:num><comm:den>100</comm:den></sp:value>
                     $valueNumNodes = $valueNodes[0]->xpath('./*[local-name()="num"]');
                     $valueDenNodes = $valueNodes[0]->xpath('./*[local-name()="den"]');
-                    $valueNum = isset($valueNumNodes[0]) ? (string)$valueNumNodes[0] : '0';
-                    $valueDen = isset($valueDenNodes[0]) ? (string)$valueDenNodes[0] : '1';
+                    $valueNum = isset($valueNumNodes[0]) ? (string)$valueNumNodes[0] : null;
+                    $valueDen = isset($valueDenNodes[0]) ? (string)$valueDenNodes[0] : null;
+
+                    // Native .gnucash format: <split:value>500000/100</split:value> (fraction as text)
+                    if ($valueNum === null || $valueDen === null) {
+                        $valText = trim((string)$valueNodes[0]);
+                        if (strpos($valText, '/') !== false) {
+                            $parts = explode('/', $valText, 2);
+                            $valueNum = $parts[0] ?? '0';
+                            $valueDen = $parts[1] ?? '1';
+                        } else {
+                            $valueNum = $valText;
+                            $valueDen = '1';
+                        }
+                    }
                 }
                 $value = ($valueDen != 0) ? (float)$valueNum / (float)$valueDen : 0.0;
 
@@ -225,13 +239,58 @@ class gnucash_qxf_parser extends \parser
             $trz = new stdClass();
             $primarySplit = $trn['splits'][0];
 
-            // Determine direction: negative value = debit (money out), positive = credit (money in)
-            $totalValue = 0.0;
-            foreach ($trn['splits'] as $split) {
-                $totalValue += $split['value'];
+            // --- Double-entry amount / direction resolution ---
+            // Sum all positive splits (credits = money in) and all negative
+            // splits (debits = money out). For a balanced transaction the
+            // absolute totals should match. Order of splits is NOT guaranteed,
+            // so we never rely on the first split being the bank account split.
+            $totalCredits = 0.0;
+            $totalDebits = 0.0;
+            $bankSplitIdx = null;
+            $bankAccountName = $static_data['account'] ?? '';
+            $bankAccountCode = $static_data['account_code'] ?? '';
+
+            foreach ($trn['splits'] as $i => $split) {
+                $v = $split['value'];
+                if ($v > 0) {
+                    $totalCredits += $v;
+                } elseif ($v < 0) {
+                    $totalDebits += abs($v);
+                }
+                // Identify the split that references the bank account being
+                // imported (matched by name or code from static_data).
+                if ($bankSplitIdx === null && $bankAccountName !== '') {
+                    if ($split['account_name'] === $bankAccountName
+                        || ($bankAccountCode !== '' && $split['account_code'] === $bankAccountCode)) {
+                        $bankSplitIdx = $i;
+                    }
+                }
             }
-            $trz->transactionDC = ($totalValue < 0) ? 'D' : 'C';
-            $trz->transactionAmount = abs($totalValue);
+
+            // Prefer the bank-account split's value (it directly tells us
+            // money in/out for the account being imported). Fall back to the
+            // larger of credit/debit sums when no bank account was selected
+            // or no matching split was found.
+            if ($bankSplitIdx !== null) {
+                $bankValue = $trn['splits'][$bankSplitIdx]['value'];
+                $trz->transactionDC = ($bankValue < 0) ? 'D' : 'C';
+                $trz->transactionAmount = abs($bankValue);
+                $primarySplit = $trn['splits'][$bankSplitIdx];
+            } else {
+                if ($totalCredits >= $totalDebits) {
+                    $trz->transactionDC = 'C';
+                    $trz->transactionAmount = $totalCredits;
+                } else {
+                    $trz->transactionDC = 'D';
+                    $trz->transactionAmount = $totalDebits;
+                }
+            }
+
+            // Sanity check: debits and credits should balance. If they don't,
+            // flag it in the memo so the reviewer can investigate.
+            $balanceDiff = abs($totalCredits - $totalDebits);
+            $balanceTolerance = 0.01; // rounding tolerance
+            $unbalanced = $balanceDiff > $balanceTolerance;
 
             // Timestamps
             $trz->entryTimestamp = $trn['enter_date'] ?: $trn['date_posted'];
@@ -251,9 +310,13 @@ class gnucash_qxf_parser extends \parser
             if (!empty($splitMemos)) {
                 $memoParts[] = implode('; ', $splitMemos);
             }
+            if ($unbalanced) {
+                $memoParts[] = sprintf('UNBALANCED: credits=%.2f debits=%.2f diff=%.2f', $totalCredits, $totalDebits, $balanceDiff);
+            }
             $trz->memo = implode(' | ', $memoParts);
 
-            // Account: use primary split's account
+            // Account: use the bank-account split's account if identifiable,
+            // otherwise the primary (first) split's account.
             $trz->account = $primarySplit['account_name'];
             $trz->accountName = $primarySplit['account_name'];
             $trz->accountCode = $primarySplit['account_code'];
@@ -279,6 +342,26 @@ class gnucash_qxf_parser extends \parser
 
             // Check number (not typically available in QXF)
             $trz->checknumber = '';
+
+            // --- Split-level detail for GC staging (bi_gc_splits) ---
+            // One row per split, preserved for JE generation and mapping.
+            // GST flag is a UI concern, not stored here.
+            $trz->total_lines = count($trn['splits']);
+            $trz->gc_splits = array();
+            $lineNo = 0;
+            foreach ($trn['splits'] as $splitIdx => $split) {
+                $lineNo++;
+                $splitValue = $split['value'];
+                $trz->gc_splits[] = array(
+                    'line_no' => $lineNo,
+                    'gc_account_code' => $split['account_code'],
+                    'gc_account_name' => $split['account_name'],
+                    'split_amount' => abs($splitValue),
+                    'split_dc' => ($splitValue < 0) ? 'D' : 'C',
+                    'split_memo' => $split['memo'],
+                    'is_bank_split' => ($bankSplitIdx !== null && $splitIdx === $bankSplitIdx) ? 1 : 0,
+                );
+            }
 
             $stmt->addTransaction($trz);
         }

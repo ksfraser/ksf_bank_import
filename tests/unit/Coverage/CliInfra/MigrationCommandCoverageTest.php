@@ -76,6 +76,7 @@ class MigrationCommandCoverageTest extends TestCase
             '20260416_140000_add_occurrence_count',
             '20260416_150000_add_last_matched_ts',
             '20261201_090000_create_posting_audit_tables',
+            '20261207_090000_create_gc_split_tables',
         ], array_map(fn($migration) => $migration->name(), $migrations));
     }
 
