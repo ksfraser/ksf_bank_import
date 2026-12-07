@@ -121,6 +121,9 @@ class BiLineItemModel extends GenericFaInterface
     /** @var int Count of unmapped GC splits (no FA GL account) */
     protected $gcUnmappedSplitCount = 0;
 
+    /** @var array<string,string> Available FA GL accounts: account_code => account_name */
+    protected $availableFaGlAccounts = [];
+
     /**
  * @BABOK FR-PROC-001, FR-PROC-002, FR-PROC-003, FR-PROC-009, FR-PROC-012 | BR-PROC-001 | UAT-PROC-001
      * Constructor for BiLineItemModel.
@@ -129,10 +132,10 @@ class BiLineItemModel extends GenericFaInterface
      * @param array $vendor_list
      * @param array $optypes
      */
-    public function __construct(array $trz, array $vendor_list = [], array $optypes = [])
+    public function __construct(array $trz, array $vendor_list = [], array $optypes = [], array $availableFaGlAccounts = [])
     {
         parent::__construct(null, null, null, null, null);
-        $this->initialize($trz, $vendor_list, $optypes);
+        $this->initialize($trz, $vendor_list, $optypes, $availableFaGlAccounts);
     }
 
     /**
@@ -143,7 +146,7 @@ class BiLineItemModel extends GenericFaInterface
      * @param array $vendor_list
      * @param array $optypes
      */
-    private function initialize(array $trz, array $vendor_list, array $optypes): void
+    private function initialize(array $trz, array $vendor_list, array $optypes, array $availableFaGlAccounts = []): void
     {
         $this->transactionDC = $trz['transactionDC'];
         $this->bankTransactionDC = $trz['transactionDC'] ?? 'C';
@@ -168,6 +171,7 @@ class BiLineItemModel extends GenericFaInterface
         $this->source = $trz['source'] ?? '';
         $this->gcSplits = $trz['gc_splits'] ?? [];
         $this->gcUnmappedSplitCount = $this->countUnmappedGcSplits();
+        $this->availableFaGlAccounts = $availableFaGlAccounts;
     }
 
     /**
@@ -388,5 +392,31 @@ class BiLineItemModel extends GenericFaInterface
             }
         }
         return $count;
+    }
+
+    /**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     * Get available FA GL accounts for mapping dropdown.
+     *
+     * @return array<string,string> account_code => account_name
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function getAvailableFaGlAccounts(): array
+    {
+        return $this->availableFaGlAccounts;
+    }
+
+    /**
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     * Set available FA GL accounts for mapping dropdown.
+     *
+     * @param array<string,string> $availableFaGlAccounts account_code => account_name
+     * @return $this
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function setAvailableFaGlAccounts(array $availableFaGlAccounts): self
+    {
+        $this->availableFaGlAccounts = $availableFaGlAccounts;
+        return $this;
     }
 }

@@ -173,4 +173,21 @@ final class BiLineItemModelGcTest extends TestCase
         $this->assertSame('SP', $model->partnerType);
         $this->assertSame('Payment', $model->oplabel);
     }
+
+    public function testSetAndGetAvailableFaGlAccounts(): void
+    {
+        $model = new BiLineItemModel($this->makeGcTransaction());
+        $this->assertSame([], $model->getAvailableFaGlAccounts());
+
+        $accounts = ['1000' => 'Bank Account', '5000' => 'Office Expense', '2000' => 'GST Collected'];
+        $returned = $model->setAvailableFaGlAccounts($accounts);
+        $this->assertSame($model, $returned); // fluent interface
+        $this->assertSame($accounts, $model->getAvailableFaGlAccounts());
+    }
+
+    public function testAvailableFaGlAccountsDefaultsEmptyForNonGc(): void
+    {
+        $model = new BiLineItemModel($this->makeNonGcTransaction());
+        $this->assertSame([], $model->getAvailableFaGlAccounts());
+    }
 }

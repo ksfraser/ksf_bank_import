@@ -497,6 +497,7 @@ class BiLineItemView
 		}
 
 		$id = $this->id;
+		$availableFaGl = $this->lineItemModel->getAvailableFaGlAccounts();
 		echo "<fieldset style='margin:10px 0;border:1px solid #0066cc;padding:10px;'>";
 		echo "<legend style='color:#0066cc;'>" . _("GC Split Lines") . " (" . count($splits) . ")</legend>";
 		start_table(TABLESTYLE, "width='100%'");
@@ -515,13 +516,13 @@ class BiLineItemView
 
 		echo "<tbody>";
 		$lineNo = 0;
+		$hasUnmapped = false;
 		foreach ($splits as $split) {
 			$lineNo++;
 			$isBank = !empty($split['is_bank_split']);
 			$faGl = $split['fa_gl_account'] ?? null;
 			$isMapped = $faGl !== null && $faGl !== '';
 			$mappedClass = $isMapped ? 'style="color:green;"' : 'style="color:red;"';
-			$mappedLabel = $isMapped ? $faGl : _("UNMAPPED");
 			$bankLabel = $isBank ? _("Yes") : _("No");
 
 			echo "<tr>";
@@ -531,26 +532,45 @@ class BiLineItemView
 			echo "<td align='right'>" . htmlspecialchars((string)$split['split_amount']) . "</td>";
 			echo "<td>" . htmlspecialchars($split['split_dc']) . "</td>";
 			echo "<td>" . htmlspecialchars($split['split_memo'] ?? '') . "</td>";
-			echo "<td $mappedClass>" . htmlspecialchars($mappedLabel) . "</td>";
+
+			if ($isMapped) {
+				echo "<td $mappedClass>" . htmlspecialchars($faGl) . "</td>";
+				hidden("gc_fa_gl_" . $id . "[" . $split['gc_split_id'] . "]", $faGl);
+			} else {
+				$hasUnmapped = true;
+				echo "<td class='unmapped'>";
+				echo "<select name=\"gc_mapping[$id][" . $split['gc_split_id'] . "]\" style='width:120px;'>";
+				echo "<option value=''>" . _("— Select FA GL Account —") . "</option>";
+				foreach ($availableFaGl as $code => $name) {
+					$selected = ($faGl === $code) ? " selected='selected'" : "";
+					echo "<option value=\"" . htmlspecialchars($code) . "\"" . $selected . ">"
+						. htmlspecialchars($code . " - " . $name) . "</option>";
+				}
+				echo "</select>";
+				echo "</td>";
+				hidden("gc_fa_gl_" . $id . "[" . $split['gc_split_id'] . "]", "");
+			}
+
 			echo "<td>" . htmlspecialchars($bankLabel) . "</td>";
 			echo "</tr>";
-
-			// Hidden field to carry the FA GL account mapping back on POST
-			$glVal = $faGl ?? '';
-			hidden("gc_fa_gl_" . $id . "[" . $split['gc_split_id'] . "]", $glVal);
 		}
 		echo "</tbody>";
 		end_table();
 
 		// Mapping editor for unmapped splits
-		$unmapped = array_filter($splits, function($s) {
-			return !isset($s['fa_gl_account']) || $s['fa_gl_account'] === null || $s['fa_gl_account'] === '';
-		});
-		if (!empty($unmapped)) {
+		if ($hasUnmapped) {
 			echo "<p style='color:red;'>" . sprintf(
-				_("%d split(s) lack an FA GL account mapping. Click 'Edit GC Mapping' to resolve."),
-				count($unmapped)
+				_("%d split(s) lack an FA GL account mapping. Select accounts below, then click 'Save Mapping'."),
+				count(array_filter($splits, function($s) {
+					return !isset($s['fa_gl_account']) || $s['fa_gl_account'] === null || $s['fa_gl_account'] === '';
+				}))
 			) . "</p>";
+			label_row(
+				_("Save GC Mapping:"),
+				submit("SaveGcMapping[$id]", _("Save Mapping"), false, '', 'default')
+			);
+		} else {
+			echo "<p style='color:green;'>" . _("All splits mapped to FA GL accounts.") . "</p>";
 		}
 
 		echo "</fieldset>";

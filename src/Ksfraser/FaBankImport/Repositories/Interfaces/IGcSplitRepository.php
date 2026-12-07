@@ -72,4 +72,29 @@ interface IGcSplitRepository
      * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
      */
     public function setFaGlAccount(int $gcSplitId, string $faGlAccount): void;
+
+    /**
+     * Get all available FA GL accounts from the chart of accounts.
+     *
+     * @return array<string,string> account_code => account_name
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function getAvailableFaGlAccounts(): array;
+
+    /**
+     * Save or update a GC account code → FA GL account mapping.
+     *
+     * @param string $gcAccountCode
+     * @param string $faGlAccount
+     * @param bool $autoMatched
+     * @param string|null $descriptionMatch
+     * @return void
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function saveGcAccountMapping(
+        string $gcAccountCode,
+        string $faGlAccount,
+        bool $autoMatched = false,
+        ?string $descriptionMatch = null
+    ): void;
 }

@@ -184,6 +184,64 @@ final class GcSplitRepository implements IGcSplitRepository
     }
 
     /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function getAvailableFaGlAccounts(): array
+    {
+        $prefix = defined('TB_PREF') ? TB_PREF : '0_';
+
+        $rows = $this->db->fetchAll(
+            'SELECT account_code, account_name FROM ' . $prefix . 'chart_master'
+            . ' ORDER BY account_code ASC'
+        );
+
+        $accounts = [];
+        if ($rows !== null) {
+            foreach ($rows as $row) {
+                $code = strval($row['account_code']);
+                $name = strval($row['account_name']);
+                $accounts[$code] = $name !== '' ? $name : $code;
+            }
+        }
+
+        return $accounts;
+    }
+
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public function saveGcAccountMapping(
+        string $gcAccountCode,
+        string $faGlAccount,
+        bool $autoMatched = false,
+        ?string $descriptionMatch = null
+    ): void {
+        $existing = $this->db->fetchAssoc(
+            'SELECT mapping_id FROM ' . $this->mappingTable
+            . ' WHERE gc_account_code = ? LIMIT 1',
+            [$gcAccountCode]
+        );
+
+        $autoMatchedInt = $autoMatched ? 1 : 0;
+
+        if ($existing !== null && isset($existing['mapping_id'])) {
+            $this->db->executeUpdate(
+                'UPDATE ' . $this->mappingTable
+                . ' SET fa_gl_account = ?, auto_matched = ?, description_match = ?'
+                . ' WHERE gc_account_code = ?',
+                [$faGlAccount, $autoMatchedInt, $descriptionMatch, $gcAccountCode]
+            );
+        } else {
+            $this->db->executeUpdate(
+                'INSERT INTO ' . $this->mappingTable
+                . ' (gc_account_code, fa_gl_account, auto_matched, description_match)'
+                . ' VALUES (?, ?, ?, ?)',
+                [$gcAccountCode, $faGlAccount, $autoMatchedInt, $descriptionMatch]
+            );
+        }
+    }
+
+    /**
      * Convert database rows to GcSplitRow objects.
      *
      * @param array<int,array<string,mixed>>|null $rows

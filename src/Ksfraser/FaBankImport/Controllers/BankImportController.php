@@ -168,6 +168,11 @@ class BankImportController extends AbstractController
             return;
         }
 
+        if (isset($command['type']) && $command['type'] === 'SaveGcMapping') {
+            $this->handleSaveGcMapping($command['id']);
+            return;
+        }
+
         try {
             $processCommand = new ProcessTransactionCommand(
                 $command['id'],
@@ -261,7 +266,65 @@ class BankImportController extends AbstractController
         $transactions = $this->container->getTransactionService()->getPendingTransactions();
         $this->render('transactions/list', [
             'transactions' => $transactions,
-            'info' => "Edit the FA GL account for any UNMAPPED splits, then click 'Use GC Values'."
+            'info' => "Edit the FA GL account for any UNMAPPED splits, then click 'Save Mapping'."
         ]);
+    }
+
+    /**
+     * Handle "Save GC Mapping" action: persist the user-selected FA GL account
+     * mappings for a GC transaction's splits to bi_gc_account_mapping.
+     *
+     * POST data: gc_mapping[$transactionId][$splitId] => fa_gl_account_code
+     *
+     * @param int $transactionId
+     * @return void
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    private function handleSaveGcMapping(int $transactionId): void
+    {
+        $transaction = $this->findTransaction($transactionId);
+        if (!$transaction) {
+            $this->render('transactions/list', [
+                'transactions' => $this->container->getTransactionService()->getPendingTransactions(),
+                'error' => "Transaction not found: $transactionId"
+            ]);
+            return;
+        }
+
+        $gcSplitRepo = $this->container->getGcSplitRepository();
+        $splits = $gcSplitRepo->findSplitsByTransactionCode($transaction['transactionCode'] ?? '');
+
+        $saved = 0;
+        $mappingData = $_POST['gc_mapping'][$transactionId] ?? [];
+
+        foreach ($splits as $split) {
+            $splitId = $split['gc_split_id'];
+            $faGlAccount = $mappingData[$splitId] ?? null;
+            $gcAccountCode = $split['gc_account_code'] ?? '';
+
+            if ($faGlAccount !== null && $faGlAccount !== '') {
+                $gcSplitRepo->saveGcAccountMapping(
+                    $gcAccountCode,
+                    $faGlAccount,
+                    false, // autoMatched - user manually selected
+                    null   // descriptionMatch
+                );
+                $saved++;
+            }
+        }
+
+        $transactions = $this->container->getTransactionService()->getPendingTransactions();
+
+        if ($saved > 0) {
+            $this->render('transactions/list', [
+                'transactions' => $transactions,
+                'success' => "Saved {$saved} GC account mapping(s) for transaction {$transaction['transactionCode']}."
+            ]);
+        } else {
+            $this->render('transactions/list', [
+                'transactions' => $transactions,
+                'info' => "No mappings were saved for transaction {$transaction['transactionCode']}."
+            ]);
+        }
     }
 }
