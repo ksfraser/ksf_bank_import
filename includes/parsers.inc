@@ -1,47 +1,87 @@
 <?php
 
-include_once($path_to_root . "/modules/bank_import/includes/parser.php");
-/*
-include_once($path_to_root . "/modules/bank_import/includes/mt940_parser.php");
-include_once($path_to_root . "/modules/bank_import/includes/ro_brd_mt940_parser.php");
-include_once($path_to_root . "/modules/bank_import/includes/ro_bcr_csv_parser.php");
-include_once($path_to_root . "/modules/bank_import/includes/ro_ing_csv_parser.php");
-*/
-include_once($path_to_root . "/modules/bank_import/includes/ro_wmmc_csv_parser.php");
-include_once($path_to_root . "/modules/bank_import/includes/ro_manulife_csv_parser.php");
-include_once($path_to_root . "/modules/bank_import/includes/ro_rbc_csv_parser.php");
-include_once($path_to_root . "/modules/bank_import/includes/qfx_parser.php");
+// Load base parser class
+$parserPath = __DIR__ . '/../parser.php';
+if (file_exists($parserPath)) {
+    include_once($parserPath);
+} elseif (file_exists(__DIR__ . '/parser.php')) {
+    include_once(__DIR__ . '/parser.php');
+}
 
-function getParsers() {
-    return array(
-	/*
-	'ro_brd_mt940' => array('name' => 'BRD-RO, MT940 format'),
-	'ro_bcr_csv' => array('name' => 'BCR-RO, CSV format'),
-	'ro_ing_csv' => array('name' => 'ING-RO, CSV format', 'select' => array('bank_account' => 'Select bank account')),
-	*/
-	'QFX' => array(
-	    'name' => 'QFX/OFX/Quickbooks (QBO) format',
-	    'select' => array('bank_account' => 'Select bank account'),
-	    // QFX/OFX statements carry their own account id and type, so the
-	    // picker is only a hint and the user may leave it on "(none)".
-	    'optional' => array('bank_account'),
-	),
-	'ro_wmmc_csv' => array('name' => 'WMMC, CSV format', 'select' => array('bank_account' => 'Select bank account')),
-	'ro_manulife_csv' => array(
-	    'name' => 'Manulife Bank, CSV format',
-	    'select' => array('bank_account' => 'Select bank account'),
-	    // Each row names its own account ("Advantage Account 1518404"), so
-	    // the picker is only a hint and may be left blank.
-	    'optional' => array('bank_account'),
-	),
-	'ro_rbc_csv' => array(
-	    'name' => 'RBC Royal Bank, CSV format',
-	    'select' => array('bank_account' => 'Select bank account'),
-	    // The account number is a column in the file, so the picker is only
-	    // a hint and may be left blank.
-	    'optional' => array('bank_account'),
-	),
-	);
+// Auto-discover all *_parser.php files (FUT-008: parser self-registration)
+// Each parser file declares a class extending the abstract `parser` class
+// and implements getParserInfo() returning ['name' => ..., 'select' => ..., 'optional' => ...].
+$parserFiles = glob(__DIR__ . '/*_parser.php');
+if ($parserFiles !== false) {
+    foreach ($parserFiles as $parserFile) {
+        include_once $parserFile;
+    }
+}
+
+/**
+ * Return the list of available import parsers.
+ *
+ * Parsers are auto-discovered via glob: every *_parser.php file in this
+ * directory is included, and each parser class must implement
+ * getParserInfo() returning an array with 'name', 'select', and optionally
+ * 'optional' keys.
+ *
+ * @return array<string,array> Parser id => config (name, select, optional)
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+ */
+function getParsers()
+{
+    $classesBefore = get_declared_classes();
+
+    $parserFiles = glob(__DIR__ . '/*_parser.php');
+    if ($parserFiles !== false) {
+        foreach ($parserFiles as $parserFile) {
+            include_once $parserFile;
+        }
+    }
+
+    $parsers = array();
+
+    $baseClasses = array('parser', 'AbstractQfxParser');
+    $classesAfter = get_declared_classes();
+    $newClasses = array_diff($classesAfter, $classesBefore);
+
+    foreach ($newClasses as $className) {
+        $reflection = new ReflectionClass($className);
+        if ($reflection->isAbstract() || $reflection->isInterface()) {
+            continue;
+        }
+        $parent = $reflection->getParentClass();
+        $parentName = $parent ? $parent->getName() : false;
+        if (!$parentName || !in_array($parentName, $baseClasses, true)) {
+            continue;
+        }
+
+        $classShortName = $reflection->getShortName();
+
+        // Try getParserInfo() first
+        $info = null;
+        if (method_exists($className, 'getParserInfo')) {
+            $info = $className::getParserInfo();
+        }
+
+        if ($info === null || !is_array($info)) {
+            $id = strtolower(preg_replace('/_parser$/i', '', $classShortName));
+            $name = ucwords(str_replace(array('_', '-'), ' ', $classShortName));
+            $info = array(
+                'name' => $name,
+                'select' => array('bank_account' => 'Select bank account'),
+                'optional' => array('bank_account'),
+            );
+        }
+
+        $parserId = isset($info['id']) ? $info['id'] : strtolower(preg_replace('/_parser$/i', '', $classShortName));
+        unset($info['id']);
+
+        $parsers[$parserId] = $info;
+    }
+
+    return $parsers;
 }
 
 /**
