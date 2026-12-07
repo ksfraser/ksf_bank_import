@@ -8,6 +8,7 @@ use Ksfraser\FaBankImport\Contracts\PartnerRepository;
 use Ksfraser\FaBankImport\Entity\PartnerEntity;
 use Ksfraser\FaBankImport\Entity\PartnerMatchResult;
 use Ksfraser\FaBankImport\Entity\PartnerType;
+use Ksfraser\FaBankImport\Repository\PartnerDataRepositoryInterface;
 use Ksfraser\FaBankImport\Repository\PartnerTransactionProviderInterface;
 
 /**
@@ -43,6 +44,7 @@ final class PartnerSearchService
         private readonly PartnerRepository $partnerRepository,
         private readonly KeywordExtractor $keywordExtractor,
         private readonly ScoringEngine $scoringEngine,
+        private readonly PartnerDataRepositoryInterface $partnerDataRepository,
         private readonly ?PartnerTransactionProviderInterface $transactionProvider = null,
     ) {}
 
@@ -67,7 +69,8 @@ final class PartnerSearchService
         string $searchText,
         PartnerType $partnerType,
         int $limit = 0,
-        ?string $accountNumber = null
+        ?string $accountNumber = null,
+        ?string $category = null
     ): array {
         // Early return: empty search text
         if (empty(trim($searchText))) {
@@ -103,7 +106,8 @@ final class PartnerSearchService
                 $accountNumber,
                 $candidateAccounts,
                 $clusterSize,
-                $partnerType->value
+                $partnerType->value,
+                $category
             );
             $confidence = $this->calculateConfidence($factors);
 
@@ -193,8 +197,9 @@ final class PartnerSearchService
      * @param PartnerEntity $candidate Partner being scored
      * @param string $accountNumber Transaction account (empty when unavailable)
      * @param string[] $candidateAccounts Accounts associated with the candidate
-     * @param int $clusterSize Distinct partners that have used the transaction account
-     * @return array{substring: float, keyword: float, account: float, occurrence: float, recency: float, clustering: float}
+     * @param string $partnerType Partner type key
+     * @param string|null $category Transaction category for category-based scoring
+     * @return array{substring: float, keyword: float, account: float, occurrence: float, recency: float, clustering: float, category: float}
      */
     private function calculateFactors(
         string $searchText,
@@ -203,13 +208,27 @@ final class PartnerSearchService
         string $accountNumber,
         array $candidateAccounts,
         int $clusterSize,
-        string $partnerType
+        string $partnerType,
+        ?string $category = null
     ): array {
         $partnerName = $candidate->name();
         $partnerKeywords = $this->keywordExtractor->extract($partnerName, 'name');
 
         // Handle null lastMatchedTs
         $lastMatchedTs = $candidate->lastMatchedTs() ?? new \DateTime('-1 year');
+
+        // Get category tallies for this partner
+        $categoryTallies = [];
+        if ($category !== null) {
+            $topCategories = $this->partnerDataRepository->getTopCategoriesByPartner(
+                $candidate->id(),
+                $candidate->type()->value,
+                10
+            );
+            foreach ($topCategories as $catData) {
+                $categoryTallies[$catData['category']] = $catData['total_occurrences'];
+            }
+        }
 
         return [
             'substring' => $this->scoringEngine->calculateSubstringScore($searchText, $partnerName),
@@ -218,6 +237,7 @@ final class PartnerSearchService
             'occurrence' => $this->scoringEngine->calculateOccurrenceMultiplier($candidate->occurrenceCount()),
             'recency' => $this->scoringEngine->calculateRecencyMultiplier($lastMatchedTs, new \DateTime()),
             'clustering' => $this->scoringEngine->calculateClusteringBonus($accountNumber, $clusterSize, $partnerType),
+            'category' => $this->scoringEngine->calculateCategoryScore($category ?? '', $categoryTallies),
         ];
     }
 

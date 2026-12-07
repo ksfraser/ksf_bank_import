@@ -49,6 +49,14 @@ class ScoringEngine
     private const DEFAULT_CLUSTERING_FACTOR = 0.2;
     
     /**
+     * Category weight for scoring. When a transaction's category matches
+     * a category that has been frequently assigned to a partner, the
+     * keyword match score is boosted by this factor.
+     * @var float
+     */
+    private const CATEGORY_WEIGHT = 1.5;
+    
+    /**
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      * Calculate substring match score
      * 
@@ -225,6 +233,43 @@ class ScoringEngine
     }
 
     /**
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * Calculate category match score
+     * 
+     * When a transaction's category matches a category that has been
+     * frequently assigned to a partner, the keyword match score is boosted.
+     * The boost is proportional to how frequently that category has been
+     * assigned to this partner relative to the partner's total category
+     * assignments.
+     * 
+     * Formula: 1.0 + (categoryOccurrence / partnerTotalOccurrences) * CATEGORY_WEIGHT
+     * 
+     * @param string $transactionCategory The category of the transaction being scored
+     * @param array $partnerCategoryTallies Array of [category => occurrence_count]
+     * @return float Multiplier 1.0+
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     */
+    public function calculateCategoryScore(string $transactionCategory, array $partnerCategoryTallies): float
+    {
+        if (empty($partnerCategoryTallies) || $transactionCategory === '') {
+            return 1.0;
+        }
+
+        $totalOccurrences = array_sum($partnerCategoryTallies);
+        if ($totalOccurrences <= 0) {
+            return 1.0;
+        }
+
+        $categoryOccurrence = $partnerCategoryTallies[$transactionCategory] ?? 0;
+        if ($categoryOccurrence <= 0) {
+            return 1.0;
+        }
+
+        $ratio = $categoryOccurrence / $totalOccurrences;
+        return 1.0 + ($ratio * self::CATEGORY_WEIGHT);
+    }
+
+    /**
  * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
      * Calculate combined score from all factors
      * 
@@ -255,7 +300,8 @@ class ScoringEngine
         // Apply multipliers (default to 1.0 if not provided)
         $multiplier = ($factors['occurrence'] ?? 1.0) *
                       ($factors['recency'] ?? 1.0) *
-                      ($factors['clustering'] ?? 1.0);
+                      ($factors['clustering'] ?? 1.0) *
+                      ($factors['category'] ?? 1.0);
         
         return $base * $multiplier;
     }

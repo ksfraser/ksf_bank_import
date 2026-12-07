@@ -314,7 +314,7 @@ class PartnerDataService
     }
 
     /**
- * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+     * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Rebuild keywords for a partner from current transaction data
      *
      * Removes the partner's existing keywords, reads their settled transactions,
@@ -324,7 +324,7 @@ class PartnerDataService
      * @param int|null $partnerType Optional partner type filter
      *
      * @return int Number of keyword occurrences rebuilt
- * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+     * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function rebuildPartnerKeywords(int $partnerId, ?int $partnerType = null): int
     {
@@ -349,5 +349,71 @@ class PartnerDataService
         }
 
         return $rebuiltCount;
+    }
+
+    /**
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * Assign a category to a partner keyword
+     *
+     * Records that the user assigned this category to this partner keyword.
+     * Increments the category occurrence tally so that future matching can
+     * suggest the most frequent category for a partner.
+     *
+     * If the keyword doesn't exist yet, it is created with count = 1.
+     *
+     * @param int    $partnerId   Partner ID
+     * @param int    $partnerType Partner type constant
+     * @param int    $partnerDetailId Detail ID
+     * @param string $keyword     Keyword to assign category to
+     * @param string $category    Category name to assign
+     * @param int    $increment   Amount to increment by (default 1)
+     *
+     * @return bool True on success
+     * @throws InvalidArgumentException If category is invalid
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     */
+    public function assignCategoryToKeyword(
+        int $partnerId,
+        int $partnerType,
+        int $partnerDetailId,
+        string $keyword,
+        string $category,
+        int $increment = 1
+    ): bool {
+        if (trim($category) === '') {
+            throw new InvalidArgumentException("Category cannot be empty");
+        }
+
+        return $this->repository->incrementCategoryOccurrence(
+            $partnerId,
+            $partnerType,
+            $partnerDetailId,
+            $keyword,
+            $category,
+            $increment
+        );
+    }
+
+    /**
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * Get top categories for a partner
+     *
+     * Returns the most frequently assigned categories for a partner,
+     * ordered by occurrence count descending. Useful for suggesting
+     * the most likely category when matching a transaction to a partner.
+     *
+     * @param int $partnerId   Partner ID
+     * @param int $partnerType Partner type constant
+     * @param int $limit       Maximum number of categories to return
+     *
+     * @return array<array> Array of category data with 'category' and 'total_occurrences'
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     */
+    public function getTopCategoriesByPartner(
+        int $partnerId,
+        int $partnerType,
+        int $limit = 10
+    ): array {
+        return $this->repository->getTopCategoriesByPartner($partnerId, $partnerType, $limit);
     }
 }

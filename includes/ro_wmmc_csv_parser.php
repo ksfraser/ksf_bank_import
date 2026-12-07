@@ -559,4 +559,20 @@ class ro_wmmc_csv_parser extends parser {
 
 		return $final;
 	}
+
+    /**
+     * Get parser description for auto-discovery (FUT-008).
+     *
+     * @return array Parser config (name, select, optional)
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    public static function getParserInfo(): array
+    {
+        return array(
+            'name' => 'WMMC, CSV format',
+            'select' => array('bank_account' => 'Select bank account'),
+            'optional' => array('bank_account'),
+        );
+    }
+
 }

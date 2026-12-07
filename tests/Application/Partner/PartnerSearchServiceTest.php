@@ -11,12 +11,14 @@ use Ksfraser\FaBankImport\Contracts\PartnerRepository;
 use Ksfraser\FaBankImport\Entity\PartnerEntity;
 use Ksfraser\FaBankImport\Entity\PartnerMatchResult;
 use Ksfraser\FaBankImport\Entity\PartnerType;
+use Ksfraser\FaBankImport\Repository\PartnerDataRepositoryInterface;
 use Ksfraser\FaBankImport\Repository\PartnerTransactionProviderInterface;
 use PHPUnit\Framework\TestCase;
 
 class PartnerSearchServiceTest extends TestCase
 {
     private PartnerRepository $mockRepository;
+    private PartnerDataRepositoryInterface $mockPartnerDataRepository;
     private KeywordExtractor $keywordExtractor;
     private ScoringEngine $scoringEngine;
     private PartnerSearchService $service;
@@ -26,11 +28,13 @@ class PartnerSearchServiceTest extends TestCase
         $this->keywordExtractor = new KeywordExtractor();
         $this->scoringEngine = new ScoringEngine();
         $this->mockRepository = $this->createMock(PartnerRepository::class);
+        $this->mockPartnerDataRepository = $this->createMock(PartnerDataRepositoryInterface::class);
 
         $this->service = new PartnerSearchService(
             $this->mockRepository,
             $this->keywordExtractor,
-            $this->scoringEngine
+            $this->scoringEngine,
+            $this->mockPartnerDataRepository
         );
     }
 
@@ -228,6 +232,7 @@ class PartnerSearchServiceTest extends TestCase
             $repository,
             $this->keywordExtractor,
             $this->scoringEngine,
+            $this->mockPartnerDataRepository,
             $provider
         );
 
@@ -291,6 +296,7 @@ class PartnerSearchServiceTest extends TestCase
             $repository,
             $this->keywordExtractor,
             $this->scoringEngine,
+            $this->mockPartnerDataRepository,
             $provider
         );
 
@@ -325,6 +331,7 @@ class PartnerSearchServiceTest extends TestCase
             $repository,
             $this->keywordExtractor,
             $this->scoringEngine,
+            $this->mockPartnerDataRepository,
             $provider
         );
 
@@ -352,6 +359,7 @@ class PartnerSearchServiceTest extends TestCase
             $repository,
             $this->keywordExtractor,
             $this->scoringEngine,
+            $this->mockPartnerDataRepository,
             $provider
         );
 

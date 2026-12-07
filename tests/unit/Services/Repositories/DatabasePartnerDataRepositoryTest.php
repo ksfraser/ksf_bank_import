@@ -231,7 +231,7 @@ final class DatabasePartnerDataRepositoryTest extends TestCase
 
         $this->assertTrue($this->repository->save($partnerData));
         $this->assertStringContainsString('ON DUPLICATE KEY UPDATE', $this->fake->lastSql());
-        $this->assertStringContainsString("VALUES (1, 2, 3, 'shoppers', 5)", $this->fake->lastSql());
+        $this->assertStringContainsString("VALUES (1, 2, 3, 'shoppers', NULL, 5)", $this->fake->lastSql());
         $this->assertStringNotContainsString('?', $this->fake->lastSql());
     }
 
@@ -286,7 +286,7 @@ final class DatabasePartnerDataRepositoryTest extends TestCase
 
         $this->assertTrue($this->repository->incrementOccurrence(1, 2, 3, 'shoppers', 4));
         $this->assertStringContainsString('occurrence_count = occurrence_count + 4', $this->fake->lastSql());
-        $this->assertStringContainsString("VALUES (1, 2, 3, 'shoppers', 4)", $this->fake->lastSql());
+        $this->assertStringContainsString("VALUES (1, 2, 3, 'shoppers', NULL, 4)", $this->fake->lastSql());
         $this->assertStringNotContainsString('?', $this->fake->lastSql());
     }
 

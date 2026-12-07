@@ -13,9 +13,11 @@ use Ksfraser\FaBankImport\Application\Partner\PartnerSearchService;
 use Ksfraser\FaBankImport\Application\Partner\ScoringEngine;
 use Ksfraser\FaBankImport\Application\Partner\TrainingService;
 use Ksfraser\FaBankImport\Contracts\PartnerRepository;
+use Ksfraser\FaBankImport\Domain\ValueObjects\PartnerData;
 use Ksfraser\FaBankImport\Entity\PartnerEntity;
 use Ksfraser\FaBankImport\Entity\PartnerMatchResult;
 use Ksfraser\FaBankImport\Entity\PartnerType;
+use Ksfraser\FaBankImport\Repository\PartnerDataRepositoryInterface;
 
 class ApplicationPartnerTest extends TestCase
 {
@@ -174,7 +176,22 @@ class ApplicationPartnerTest extends TestCase
             new PartnerEntity(2, 'Beta', PartnerType::SUPPLIER, 0, null),
             new PartnerEntity(3, 'Gamma', PartnerType::SUPPLIER, 4, new \DateTime('-730 days')),
         );
-        $service = new PartnerSearchService($repo, new KeywordExtractor(), new ScoringEngine());
+        $service = new PartnerSearchService($repo, new KeywordExtractor(), new ScoringEngine(), new class implements PartnerDataRepositoryInterface {
+            public function find(int $partnerId, int $partnerType, int $partnerDetailId, string $data): ?PartnerData { return null; }
+            public function findByPartnerAndCategory(int $partnerId, int $partnerType, int $partnerDetailId, string $category): array { return []; }
+            public function incrementCategoryOccurrence(int $partnerId, int $partnerType, int $partnerDetailId, string $keyword, string $category, int $increment = 1): bool { return true; }
+            public function getTopCategoriesByPartner(int $partnerId, int $partnerType, int $limit = 10): array { return []; }
+            public function findByPartner(int $partnerId, ?int $partnerType = null): array { return []; }
+            public function findByKeyword(string $keyword, ?int $partnerType = null): array { return []; }
+            public function searchByKeywords(array $keywords, ?int $partnerType = null, int $limit = 10): array { return []; }
+            public function save(PartnerData $partnerData): bool { return true; }
+            public function delete(int $partnerId, int $partnerType, int $partnerDetailId, string $data): bool { return true; }
+            public function deleteByPartner(int $partnerId, ?int $partnerType = null): int { return 0; }
+            public function incrementOccurrence(int $partnerId, int $partnerType, int $partnerDetailId, string $keyword, int $increment = 1): bool { return true; }
+            public function count(?int $partnerType = null): int { return 0; }
+            public function exists(int $partnerId, int $partnerType, int $partnerDetailId, string $data): bool { return false; }
+            public function getTopKeywords(int $limit = 20, ?int $partnerType = null): array { return []; }
+        });
 
         $this->assertSame(array(), $service->search('   ', PartnerType::SUPPLIER));
 
@@ -196,7 +213,22 @@ class ApplicationPartnerTest extends TestCase
         $strongRepo->byType[PartnerType::SUPPLIER->value] = array(
             new PartnerEntity(5, $strongName, PartnerType::SUPPLIER, 1, new \DateTime()),
         );
-        $strongService = new PartnerSearchService($strongRepo, new KeywordExtractor(), new ScoringEngine());
+        $strongService = new PartnerSearchService($strongRepo, new KeywordExtractor(), new ScoringEngine(), new class implements PartnerDataRepositoryInterface {
+            public function find(int $partnerId, int $partnerType, int $partnerDetailId, string $data): ?PartnerData { return null; }
+            public function findByPartnerAndCategory(int $partnerId, int $partnerType, int $partnerDetailId, string $category): array { return []; }
+            public function incrementCategoryOccurrence(int $partnerId, int $partnerType, int $partnerDetailId, string $keyword, string $category, int $increment = 1): bool { return true; }
+            public function getTopCategoriesByPartner(int $partnerId, int $partnerType, int $limit = 10): array { return []; }
+            public function findByPartner(int $partnerId, ?int $partnerType = null): array { return []; }
+            public function findByKeyword(string $keyword, ?int $partnerType = null): array { return []; }
+            public function searchByKeywords(array $keywords, ?int $partnerType = null, int $limit = 10): array { return []; }
+            public function save(PartnerData $partnerData): bool { return true; }
+            public function delete(int $partnerId, int $partnerType, int $partnerDetailId, string $data): bool { return true; }
+            public function deleteByPartner(int $partnerId, ?int $partnerType = null): int { return 0; }
+            public function incrementOccurrence(int $partnerId, int $partnerType, int $partnerDetailId, string $keyword, int $increment = 1): bool { return true; }
+            public function count(?int $partnerType = null): int { return 0; }
+            public function exists(int $partnerId, int $partnerType, int $partnerDetailId, string $data): bool { return false; }
+            public function getTopKeywords(int $limit = 20, ?int $partnerType = null): array { return []; }
+        });
         $selected = $strongService->autoSelect($strongName, PartnerType::SUPPLIER);
         $this->assertNotNull($selected);
         $this->assertSame(5, $selected->partner()->id());

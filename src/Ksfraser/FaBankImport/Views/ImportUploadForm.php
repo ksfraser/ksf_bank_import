@@ -53,41 +53,96 @@ class Parsers
     {
         //TODO: Refactor to use namespaces and the FaBankImport directory
         global $path_to_root;
-        include_once($path_to_root . "/modules/bank_import/includes/parser.php");
-        /*
-        include_once($path_to_root . "/modules/bank_import/includes/mt940_parser.php");
-        include_once($path_to_root . "/modules/bank_import/includes/ro_brd_mt940_parser.php");
-        include_once($path_to_root . "/modules/bank_import/includes/ro_bcr_csv_parser.php");
-        include_once($path_to_root . "/modules/bank_import/includes/ro_ing_csv_parser.php");
-        */
-        include_once($path_to_root . "/modules/bank_import/includes/ro_wmmc_csv_parser.php");
-        include_once($path_to_root . "/modules/bank_import/includes/ro_manulife_csv_parser.php");
-        include_once($path_to_root . "/modules/bank_import/includes/ro_rbc_csv_parser.php");
-        include_once($path_to_root . "/modules/bank_import/includes/qfx_parser.php");
-        
-        $parsers = array(
-		        //'ro_brd_mt940' => array('name' => 'BRD-RO, MT940 format'),
-		        //'ro_bcr_csv' => array('name' => 'BCR-RO, CSV format'),
-		        //'ro_ing_csv' => array('name' => 'ING-RO, CSV format', 'select' => array('bank_account' => 'Select bank account')),
-		        'QFX' => array(
-		            'name' => 'QFX/OFX/Quickbooks (QBO) format',
-		            'select' => array('bank_account' => 'Select bank account'),
-		            'optional' => array('bank_account'),
-		        ),
-		        'ro_wmmc_csv' => array('name' => 'WMMC, CSV format', 'select' => array('bank_account' => 'Select bank account')),
-		        'ro_manulife_csv' => array(
-		            'name' => 'Manulife Bank, CSV format',
-		            'select' => array('bank_account' => 'Select bank account'),
-		            'optional' => array('bank_account'),
-		        ),
-		        'ro_rbc_csv' => array(
-		            'name' => 'RBC Royal Bank, CSV format',
-		            'select' => array('bank_account' => 'Select bank account'),
-		            'optional' => array('bank_account'),
-		        ),
-	        );
+        $includesDir = $path_to_root . "/modules/bank_import/includes/";
 
-        // Merge self-registered parsers (registered parsers override hardcoded ones)
+        // Include base classes explicitly
+        if (is_file($includesDir . 'parser.php')) {
+            include_once($includesDir . 'parser.php');
+        }
+        if (is_file($includesDir . 'class.AbstractQfxParser.php')) {
+            include_once($includesDir . 'class.AbstractQfxParser.php');
+        }
+
+        // Capture classes declared before parser discovery (FUT-008 glob matching)
+        $classesBefore = get_declared_classes();
+
+        // Include all *_parser.php files via glob (auto-discovery)
+        $parserFiles = glob($includesDir . '*_parser.php');
+        if ($parserFiles !== false) {
+            foreach ($parserFiles as $parserFile) {
+                include_once $parserFile;
+            }
+        }
+
+        // Build parser list from discovered classes
+        $parsers = array();
+
+        // Hardcoded fallbacks for parsers that don't implement getParserInfo()
+        $hardcoded = array(
+            'QFX' => array(
+                'name' => 'QFX/OFX/Quickbooks (QBO) format',
+                'select' => array('bank_account' => 'Select bank account'),
+                'optional' => array('bank_account'),
+            ),
+            'ro_wmmc_csv' => array('name' => 'WMMC, CSV format', 'select' => array('bank_account' => 'Select bank account')),
+            'ro_manulife_csv' => array(
+                'name' => 'Manulife Bank, CSV format',
+                'select' => array('bank_account' => 'Select bank account'),
+                'optional' => array('bank_account'),
+            ),
+            'ro_rbc_csv' => array(
+                'name' => 'RBC Royal Bank, CSV format',
+                'select' => array('bank_account' => 'Select bank account'),
+                'optional' => array('bank_account'),
+            ),
+        );
+
+        // Discover concrete parser classes (extend parser or AbstractQfxParser)
+        $baseClasses = array('parser', 'AbstractQfxParser');
+        $classesAfter = get_declared_classes();
+        $newClasses = array_diff($classesAfter, $classesBefore);
+
+        foreach ($newClasses as $className) {
+            $reflection = new ReflectionClass($className);
+            if ($reflection->isAbstract() || $reflection->isInterface()) {
+                continue;
+            }
+            $parent = $reflection->getParentClass();
+            $parentName = $parent ? $parent->getName() : false;
+            if (!$parentName || !in_array($parentName, $baseClasses, true)) {
+                continue;
+            }
+
+            $classShortName = $reflection->getShortName();
+
+            // Try getParserInfo() first (FUT-008: each parser returns description array)
+            $info = null;
+            if (method_exists($className, 'getParserInfo')) {
+                $info = $className::getParserInfo();
+            }
+
+            if ($info === null || !is_array($info)) {
+                // Derive defaults from class name
+                $id = strtolower(preg_replace('/_parser$/i', '', $classShortName));
+                $name = ucwords(str_replace(array('_', '-'), ' ', $classShortName));
+                $info = array(
+                    'name' => $name,
+                    'select' => array('bank_account' => 'Select bank account'),
+                    'optional' => array('bank_account'),
+                );
+            }
+
+            // Use info-provided ID or derive from class name
+            $parserId = isset($info['id']) ? $info['id'] : strtolower(preg_replace('/_parser$/i', '', $classShortName));
+            unset($info['id']);
+
+            $parsers[$parserId] = $info;
+        }
+
+        // Merge hardcoded fallbacks (discovered parsers take precedence)
+        $parsers = array_merge($hardcoded, $parsers);
+
+        // Merge self-registered parsers (registered parsers override everything)
         foreach (self::$registeredParsers as $id => $config) {
             $parsers[$id] = $config;
         }

@@ -191,7 +191,7 @@ interface PartnerDataRepositoryInterface
     ): bool;
 
     /**
- * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+     * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get top keywords by occurrence count
      *
      * Returns the most frequently occurring keywords across all partners.
@@ -202,7 +202,77 @@ interface PartnerDataRepositoryInterface
      * @return array<array> Array of keyword data with:
      *  - data: string (the keyword)
      *  - total_occurrences: int (sum across all partners)
- * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+     * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getTopKeywords(int $limit = 20, ?int $partnerType = null): array;
+
+    /**
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * Find partner data by partner and category
+     *
+     * Returns all partner data entries for a partner that have been assigned
+     * a specific category, ordered by occurrence count.
+     *
+     * @param int $partnerId Partner ID
+     * @param int $partnerType Partner type constant
+     * @param int $partnerDetailId Detail ID
+     * @param string $category Category name
+     *
+     * @return array<PartnerData> Array of PartnerData objects
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     */
+    public function findByPartnerAndCategory(
+        int $partnerId,
+        int $partnerType,
+        int $partnerDetailId,
+        string $category
+    ): array;
+
+    /**
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * Increment category occurrence for existing partner data
+     *
+     * If the record doesn't exist, creates it with count = 1 and the given category.
+     * If it exists with a different category, creates a new record for the new category.
+     *
+     * @param int $partnerId Partner ID
+     * @param int $partnerType Partner type
+     * @param int $partnerDetailId Detail ID
+     * @param string $keyword The keyword
+     * @param string $category The category to assign
+     * @param int $increment Amount to increment by (default 1)
+     *
+     * @return bool True on success
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     */
+    public function incrementCategoryOccurrence(
+        int $partnerId,
+        int $partnerType,
+        int $partnerDetailId,
+        string $keyword,
+        string $category,
+        int $increment = 1
+    ): bool;
+
+    /**
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     * Get top categories for a partner
+     *
+     * Returns the most frequently assigned categories for a partner, ordered
+     * by occurrence count descending.
+     *
+     * @param int $partnerId Partner ID
+     * @param int $partnerType Partner type
+     * @param int $limit Maximum number of categories to return
+     *
+     * @return array<array> Array of category data with:
+     *  - category: string
+     *  - total_occurrences: int
+     * @BABOK FR-VAL-004 | BR-VAL-004 | UAT-VAL-006
+     */
+    public function getTopCategoriesByPartner(
+        int $partnerId,
+        int $partnerType,
+        int $limit = 10
+    ): array;
 }
