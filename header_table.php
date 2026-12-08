@@ -86,7 +86,7 @@ class ksf_modules_table_filter_by_date extends origin
         	        $_POST['TransToDate'] = end_month(Today());
         	date_cells(_("From:"), 'TransAfterDate', '', null, -30);
         	date_cells(_("To:"), 'TransToDate', '', null, 1);
-        	label_cells(_("Status:"), array_selector('statusFilter', $_POST['statusFilter'], array(0 => 'Unsettled', 1 => 'Settled', 255 => 'All')));
+        	label_cells(_("Status:"), array_selector('statusFilter', $_POST['statusFilter'], array(0 => 'Unsettled', 1 => 'Settled', 255 => 'All'), array('params' => 'onchange="preserveSubmit(this)"')));
 /**Mantis 3188
 * Filter by Bank account
 * /
