@@ -25,7 +25,7 @@ if (!class_exists('parser')) {
     include_once(__DIR__ . '/../parser.php');
 }
 if (!class_exists('statement')) {
-    @include_once(__DIR__ . '/../includes.inc');
+    @include_once(__DIR__ . '/includes.inc');
 }
 
 abstract class GenericCsvParser extends parser {

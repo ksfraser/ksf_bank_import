@@ -63,7 +63,7 @@ function reset_transactions($tid, $cids, $trans_no, $trans_type)
 }
 
 if (!function_exists('update_transactions')) {
-function update_transactions($tid, $cids, $status, $trans_no, $trans_type, $matched = 0, $created = 0, $g_partner, $g_option) 
+function update_transactions($tid, $cids, $status, $trans_no, $trans_type, $matched = 0, $created = 0, $g_partner = null, $g_option = null) 
 {
 	$bit = new bi_transactions_model();
 	return $bit->update_transactions($tid, $cids, $status, $trans_no, $trans_type, $matched, $created, $g_partner, $g_option);
