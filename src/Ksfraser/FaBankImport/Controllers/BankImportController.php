@@ -54,6 +54,19 @@ class BankImportController_MVC
         }
     }
 
+    /**
+     * Load pending transactions from the database.
+     *
+     * @return array
+     * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+     */
+    private function loadTransactions(): array
+    {
+        // Get transactions from database
+        $result = db_query("SELECT * FROM bi_transactions WHERE status = ?", ['pending']);
+        return $this->fetchRows($result);
+    }
+
     /** * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
  * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
 */
