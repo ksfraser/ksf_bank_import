@@ -51,6 +51,9 @@ final class GcJournalPostingResultDTO
         $this->jeLineCount = count($jeLines);
     }
 
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
     public static function success(
         int $duplicateId,
         string $transactionCode,
@@ -67,6 +70,12 @@ final class GcJournalPostingResultDTO
         );
     }
 
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
     public static function unmapped(
         int $duplicateId,
         string $transactionCode,
@@ -82,6 +91,9 @@ final class GcJournalPostingResultDTO
         );
     }
 
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
     public static function error(
         int $duplicateId,
         string $transactionCode,
@@ -98,16 +110,25 @@ final class GcJournalPostingResultDTO
         );
     }
 
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
     public function isSuccessful(): bool
     {
         return $this->status === self::STATUS_SUCCESS;
     }
 
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
     public function hasUnmapped(): bool
     {
         return $this->status === self::STATUS_UNMAPPED;
     }
 
+    /**
+     * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+     */
     public function isFailed(): bool
     {
         return $this->status === self::STATUS_ERROR;
