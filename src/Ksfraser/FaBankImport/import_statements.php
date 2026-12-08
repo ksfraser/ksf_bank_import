@@ -18,7 +18,6 @@ include_once($path_to_root . "/includes/ui.inc");
 
 include_once($path_to_root . "/modules/bank_import/includes/banking.php");
 include_once($path_to_root . "/modules/bank_import/includes/parsers.inc");
-require_once 'includes/qfx_parser.php';
 
 page(_($help_context = "Import Bank Statement"));
 

@@ -36,14 +36,14 @@ if ($cwd !== '' && is_dir($cwd)) {
 // database doubles win over the ones shipped with the mock package.
 require_once __DIR__ . '/fa_screen_stubs.php';
 
-// Pre-declare the module's real include-file functions (update_transactions,
-// my_write_customer_payment, qe_to_cart, get_trans_counterparty) so they win
-// over the mock copies shipped by famock's FaWriteStubs, which load from the
-// composer autoloader right after. The screens must run the real code.
-$moduleIncludesInc = ($cwd !== '' ? rtrim($cwd, '/') : getcwd()) . '/includes/includes.inc';
-if (is_file($moduleIncludesInc)) {
-    require_once $moduleIncludesInc;
-}
+// The module's include-file functions are loaded by the screen itself
+// via include_once('includes.inc') from within the screen scripts.
+// Pre-loading here risks double-loading when the screen also loads
+// the repo's real includes/includes.inc via __DIR__-based paths.
+// $moduleIncludesInc = ($cwd !== '' ? rtrim($cwd, '/') : getcwd()) . '/includes/includes.inc';
+// if (is_file($moduleIncludesInc)) {
+//     require_once $moduleIncludesInc;
+// }
 $modulePdataInc = ($cwd !== '' ? rtrim($cwd, '/') : getcwd()) . '/includes/pdata.inc';
 if (is_file($modulePdataInc)) {
     require_once $modulePdataInc;

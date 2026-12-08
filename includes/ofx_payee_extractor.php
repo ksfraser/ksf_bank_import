@@ -11,6 +11,7 @@ declare(strict_types=1);
  *
  * @BABOK FR-IMP-005, FR-001 | BR-IMP-001 | UAT-IMP-001
  */
+if (!class_exists('ofx_payee_extractor')) {
 class ofx_payee_extractor
 {
     /**
@@ -180,4 +181,5 @@ class ofx_payee_extractor
             $transaction->cardnumber = $accountNumber;
         }
     }
+}
 }
