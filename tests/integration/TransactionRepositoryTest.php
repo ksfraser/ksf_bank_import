@@ -302,7 +302,7 @@ class TransactionRepositoryTest extends DatabaseTestCase
         $newStatus = $originalStatus == 1 ? 2 : 1; // Toggle status
         
         // Update the transaction
-        $affected = $this->repository->update(
+        $affected = $this->repository->updateTransactions(
             [$transaction['id']],
             $newStatus,
             0,
@@ -320,7 +320,7 @@ class TransactionRepositoryTest extends DatabaseTestCase
         $this->assertEquals($newStatus, $updated['status']);
         
         // Restore original status
-        $this->repository->update(
+        $this->repository->updateTransactions(
             [$transaction['id']],
             $originalStatus,
             0,
@@ -411,10 +411,10 @@ class TransactionRepositoryTest extends DatabaseTestCase
         
         // Each pairing should have required fields
         foreach ($pairings as $pairing) {
-            $this->assertArrayHasKey('our_account', $pairing);
+            $this->assertArrayHasKey('account', $pairing);
             $this->assertArrayHasKey('g_option', $pairing);
             $this->assertArrayHasKey('g_partner', $pairing);
-            $this->assertArrayHasKey('transaction_count', $pairing);
+            $this->assertArrayHasKey('count', $pairing);
         }
     }
     
@@ -445,7 +445,7 @@ class TransactionRepositoryTest extends DatabaseTestCase
             
             // All pairings should be for the specified account
             foreach ($pairings as $pairing) {
-                $this->assertEquals($account, $pairing['our_account']);
+                $this->assertEquals($account, $pairing['account']);
             }
         } else {
             $this->markTestSkipped('No transactions with account found');

@@ -46,9 +46,16 @@ final class MigrationRunner
         $tableName = $this->migrationsTable;
 
         try {
-            // MySQL/MariaDB compatible schema creation
+            try {
+                $driver = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+            } catch (\Throwable $e) {
+                $driver = 'mysql';
+            }
+            $idColumn = $driver === 'sqlite'
+                ? '`id` INTEGER PRIMARY KEY AUTOINCREMENT'
+                : '`id` INT AUTO_INCREMENT PRIMARY KEY';
             $sql = "CREATE TABLE IF NOT EXISTS `" . $tableName . "` (
-                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    " . $idColumn . ",
                     `migration` VARCHAR(255) NOT NULL UNIQUE,
                     `batch` INT NOT NULL,
                     `executed_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP

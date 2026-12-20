@@ -347,8 +347,7 @@ class TransactionQueryBuilder
     public function buildNormalPairingQuery(?string $account = null): array
     {
         $sql = "SELECT COUNT(*) as count, account, g_option, g_partner 
-                FROM {$this->tableName} 
-                GROUP BY account, g_option, g_partner";
+                FROM {$this->tableName}";
         
         $params = [];
         
@@ -356,6 +355,8 @@ class TransactionQueryBuilder
             $sql .= " WHERE account = ?";
             $params[] = $account;
         }
+        
+        $sql .= " GROUP BY account, g_option, g_partner";
         
         return [
             'sql' => $sql,

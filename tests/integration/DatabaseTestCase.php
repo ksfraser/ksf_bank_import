@@ -4,6 +4,7 @@ namespace Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use PDO;
+use Ksfraser\FAMock\SeededDatabase;
 use Ksfraser\FaBankImport\Infrastructure\Config\EnvironmentConfig;
 use Ksfraser\FaBankImport\Infrastructure\Database\MigrationRunner;
 
@@ -24,24 +25,31 @@ abstract class DatabaseTestCase extends TestCase
         parent::setUp();
 
         $this->config = new EnvironmentConfig('test');
-        $creds = $this->config->getDatabaseCredentials();
 
-        try {
-            $this->pdo = new PDO(
-                $creds['dsn'],
-                $creds['user'],
-                $creds['password'],
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                ]
-            );
-            $this->pdo->beginTransaction();
-        } catch (\PDOException $e) {
-            $this->markTestSkipped(
-                "Could not connect to test database: " . $e->getMessage()
-            );
+        if ($this->useLiveDatabase()) {
+            try {
+                $creds = $this->config->getDatabaseCredentials();
+                $this->pdo = new PDO(
+                    $creds['dsn'],
+                    $creds['user'],
+                    $creds['password'],
+                    [
+                        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    ]
+                );
+            } catch (\PDOException $e) {
+                $this->markTestSkipped(
+                    "Could not connect to live test database: " . $e->getMessage()
+                );
+            }
+        } else {
+            $this->pdo = SeededDatabase::createPdo();
+            $GLOBALS['__FA_TEST_PDO'] = $this->pdo;
+            $GLOBALS['__BI_TEST_PDO'] = $this->pdo;
         }
+
+        $this->pdo->beginTransaction();
 
         $this->migrationRunner = new MigrationRunner($this->pdo);
         $this->seedTestData();
@@ -50,6 +58,7 @@ abstract class DatabaseTestCase extends TestCase
     protected function tearDown(): void
     {
         parent::tearDown();
+        unset($GLOBALS['__FA_TEST_PDO'], $GLOBALS['__BI_TEST_PDO']);
         $this->cleanTestData();
 
         // Rollback transaction to restore database to pre-test state
@@ -61,6 +70,16 @@ abstract class DatabaseTestCase extends TestCase
     public static function tearDownAfterClass(): void
     {
         // Legacy compatibility
+    }
+
+    private function useLiveDatabase(): bool
+    {
+        $mode = getenv('BI_TEST_DB');
+        if ($mode === false || $mode === '') {
+            return false;
+        }
+
+        return strtolower($mode) === 'live';
     }
 
     protected function seedTestData(): void
@@ -108,7 +127,7 @@ abstract class DatabaseTestCase extends TestCase
     protected function clearTable(string $tableName): void
     {
         try {
-            $this->pdo->exec("DELETE FROM {$tableName}");
+            $this->pdo->exec('DELETE FROM ' . $this->quoteIdentifier($tableName));
         } catch (\PDOException $e) {
             throw new \RuntimeException(
                 "Failed to clear table {$tableName}: " . $e->getMessage()
@@ -124,10 +143,15 @@ abstract class DatabaseTestCase extends TestCase
      */
     protected function countRows(string $tableName): int
     {
-        $stmt = $this->pdo->prepare("SELECT COUNT(*) as count FROM {$tableName}");
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) as count FROM ' . $this->quoteIdentifier($tableName));
         $stmt->execute();
         $result = $stmt->fetch();
         return (int)$result['count'];
+    }
+
+    private function quoteIdentifier(string $identifier): string
+    {
+        return '`' . str_replace('`', '``', $identifier) . '`';
     }
 
     /**

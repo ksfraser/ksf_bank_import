@@ -286,6 +286,26 @@ if (!function_exists('db_query')) {
      * @return mixed Query result
      */
     function db_query(string $sql, string $err_msg = ''): mixed {
+        $testPdo = $GLOBALS['__BI_TEST_PDO'] ?? null;
+        if ($testPdo instanceof PDO) {
+            try {
+                if ($testPdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                    $sql = preg_replace('/\b(0_[A-Za-z0-9_]+)\b/', '`$1`', $sql);
+                }
+                $statement = $testPdo->query($sql);
+                $isWrite = preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i', $sql) === 1;
+                $GLOBALS['__fa_last_update_matched'] = $isWrite && $statement->rowCount() > 0;
+                return (object)[
+                    'type' => 'pdo',
+                    'statement' => $statement,
+                    'consumed' => false,
+                ];
+            } catch (\PDOException $e) {
+                $GLOBALS['__fa_last_update_matched'] = false;
+                return (object)['type' => 'empty', 'data' => [], 'consumed' => false];
+            }
+        }
+
         // Stub - return mock data for common queries
         if (stripos($sql, 'COUNT') !== false) {
             return (object)['type' => 'count', 'data' => ['count' => 1], 'consumed' => false];
@@ -301,6 +321,10 @@ if (!function_exists('db_fetch')) {
      * @return array|false Row data or false
      */
     function db_fetch($result): array|false {
+        if (is_object($result) && ($result->type ?? null) === 'pdo') {
+            $row = $result->statement->fetch(PDO::FETCH_ASSOC);
+            return $row === false ? false : $row;
+        }
         // Stub - handle mock result objects
         if (is_object($result) && isset($result->type)) {
             if ($result->consumed) {

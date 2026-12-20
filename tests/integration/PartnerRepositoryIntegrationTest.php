@@ -2,6 +2,7 @@
 
 namespace Tests\Integration;
 
+use Ksfraser\FAMock\SeededDatabase;
 use Ksfraser\FaBankImport\Repository\PdoPartnerRepository;
 use Ksfraser\FaBankImport\Infrastructure\Database\Migrations\CreatePartnerTables;
 
@@ -23,6 +24,8 @@ class PartnerRepositoryIntegrationTest extends DatabaseTestCase
 
         // Run migrations to create schema
         $this->runMigrations([CreatePartnerTables::class]);
+
+        SeededDatabase::clearTable($this->pdo, self::TABLE_NAME);
 
         $this->repository = new PdoPartnerRepository($this->pdo);
     }
