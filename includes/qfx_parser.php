@@ -18,14 +18,16 @@ if (file_exists(__DIR__ . '/../config/ofx_parser_config.php')) {
     require_once(__DIR__ . '/vendor/autoload.php');
 }
 
-include_once('includes.inc');
-
 require_once __DIR__ . '/ofx_payee_extractor.php';
+if (!class_exists('parser')) {
+    require_once __DIR__ . '/../parser.php';
+}
+require_once __DIR__ . '/includes.inc';
 
 /**//************************************************
 * Class to parse a QFX/OFX file
 *
-******************************************************/
+********************************************************/
 class qfx_parser extends parser {
 
 	protected $bank_from_file;	//!<bool did we get bank info from the imported file
@@ -532,8 +534,5 @@ class qfx_parser extends parser {
             'optional' => array('bank_account'),
         );
     }
-
 }
-
-
 
