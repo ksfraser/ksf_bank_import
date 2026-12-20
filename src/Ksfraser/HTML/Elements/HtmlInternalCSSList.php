@@ -4,10 +4,18 @@ namespace Ksfraser\HTML\Elements;
 
 use Ksfraser\HTML\HtmlElementInterface;
 
-class HtmlInternalCSSList extends HtmlStyleList 
+/**
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+ */
+class HtmlInternalCSSList extends HtmlStyleList
 {
- 
-	function getHtml()
+	//Selector for the internal CSS block; empty until a selector is needed.
+	protected $tag = "";
+
+	/**
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function getHtml(): string
 	{
 		if( count( $this->styleArray ) > 0 )
 		{

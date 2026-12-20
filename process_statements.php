@@ -140,11 +140,16 @@ if ($use_popup_windows)
 	$js .= get_js_open_window(900, 500);
 if ($use_date_picker)
 	$js .= get_js_date_picker();
+// Ensure select changes submit the full form while preserving pagination state
+// preserveSubmit(sel) will ensure a hidden input named 'current_page' exists
+// so that select-triggered submits (partnerType etc.) do not reset the page to 1.
+// (Ported from prod-bank-import-2025 hotfix f624467 — dropped by the refactor merge)
+$js .= "<script>function preserveSubmit(sel){try{var f=sel.form; if(!f) return; var cp = f.querySelector('input[name=\'current_page\']'); if(!cp){cp=document.createElement('input'); cp.type='hidden'; cp.name='current_page'; cp.value='" . (isset($_POST['current_page']) ? (int)$_POST['current_page'] : 1) . "'; f.appendChild(cp);} f.submit();}catch(e){console && console.error(e);} }</script>";
 
 page(_($help_context = "Bank Transactions"), @$_GET['popup'], false, "", $js);
 
 
-bank_import_render_module_menu(__DIR__);
+	bank_import_render_module_menu(__DIR__);
 
 // REFACTOR STEP 1 COMPLETE: Replaced hardcoded array with PartnerTypeConstants::getAll()
 // Previous code (array) replaced by PartnerTypeConstants class - See commit/PR for details
@@ -164,16 +169,16 @@ include_once($path_to_root . "/modules/ksf_modules_common/defines.inc.php");	//$
 require_once(__DIR__ . '/class.bank_import_controller.php');
 	try {
 		$bi_controller = new bank_import_controller();	//no vars for constructor.
-	} catch( \Throwable $e )
+	} catch( Throwable $e )
 	{
-		display_error(_('The bank import controller could not be started. See the bank import log for details.'));
-		bank_import_log('error', 'bank_import_controller failed to start', [
+		display_error(_('The Bank Import controller could not be started. Check the module log for details.'));
+		bank_import_log('error', 'Bank Import controller failed to start', [
 			'exception' => get_class($e),
 			'message' => $e->getMessage(),
 			'file' => $e->getFile(),
 			'line' => $e->getLine(),
 		]);
-		end_page(@$_GET['popup'], false, false);
+		end_page();
 		return;
 	}
 
@@ -227,6 +232,7 @@ if (isset($_POST['AddVendor']))
 if (isset($_POST['ToggleTransaction'])) 
 {
 	$bi_controller->toggleDebitCredit();
+	bank_import_display_debug('ToggleTransaction submitted', ['post' => $_POST]);
 }
 /*----------------------------------------------------------------------------------------------*/
 /*-------------------Process Both Sides of Paired Bank Transfer---------------------------------*/
@@ -307,30 +313,26 @@ if ( isset( $_POST['ProcessTransaction'] ) ) {
 			$tid = $k;
 			//time to gather data about transaction
 			//load $tid
-			try {
-				$bit = new bi_transactions_model();
-				$trz = $bit->get_transaction( $tid );
-			} catch (\Throwable $e) {
-				$Ajax->activate('doc_tbl');
-				display_error(_('The selected transaction could not be loaded.'));
-				bank_import_log('error', 'Failed to load transaction', [
-					'transaction_id' => $tid,
-					'error' => $e->getMessage(),
-				]);
-				$trz = null;
-				$error = 1;
-			}
+		        $bit = new bi_transactions_model();
+        		$trz = $bit->get_transaction( $tid );
 				//Setting internal so we can refactor further later to use Object rather than Array
         			//$trz = $bit->get_transaction( $tid, true );
 
-			//check bank account
-			if (!$error) {
+			if (empty($trz)) {
+				$Ajax->activate('doc_tbl');
+				display_error(_('The selected bank transaction could not be loaded.'));
+				bank_import_log('error', 'Bank transaction not found', ['transaction_id' => $tid]);
+				$error = 1;
+			} else {
+				//check bank account
 				$our_account = fa_get_bank_account_by_number($trz['our_account']);
-				if (empty($our_account)) 
-				{
+				if (empty($our_account)) {
 					$Ajax->activate('doc_tbl');
-					display_error(sprintf(_('The bank account %s is not defined in Bank Accounts.'), htmlspecialchars((string) $trz['our_account'])));
-					bank_import_log('warning', 'Bank account not defined', ['account' => $trz['our_account']]);
+					display_error(sprintf(_('Bank account %s is not defined in Bank Accounts.'), $trz['our_account']));
+					bank_import_log('warning', 'Bank account not defined', [
+						'transaction_id' => $tid,
+						'account' => $trz['our_account'],
+					]);
 					$error = 1;
 				}
 			}
@@ -485,6 +487,10 @@ if (1) {
 	$headertable = new ksf_modules_table_filter_by_date();
 	$headertable->bank_import_header();
 
+	// Maintain pagination state across form submission
+	hidden('current_page', isset($_POST['current_page']) ? (int)$_POST['current_page'] : 1);
+	hidden('page_size', isset($_POST['page_size']) ? (int)$_POST['page_size'] : 10);
+
 	//if (!@$_GET['popup'])
 	//	end_form();
 
@@ -495,7 +501,7 @@ if (1) {
 	//------------------------------------------------------------------------------------------------
 	// this is data display table
 	$trzs = array();
-	
+
 	// Load vendor list from singleton manager (session-cached)
 	if (!class_exists('\KsfBankImport\VendorListManager')) {
 		require_once(__DIR__ . '/VendorListManager.php');
@@ -506,52 +512,79 @@ if (1) {
 
 	require_once(__DIR__ . '/class.bi_transactions.php');
 	$bit = new bi_transactions_model();
+
+/*20260406 (ported from prod-bank-import-2025) */
+	// Initialize pagination parameters
+	// Handle button-based navigation with instance detection (1=top, 2=bottom)
+	$current_page = 1;
+	$detected_instance = null;
+
+	// Check which pagination instance was submitted
+	for ($i = 1; $i <= 2; $i++) {
+		if (isset($_POST['page_nav_action_' . $i])) {
+			$detected_instance = $i;
+			break;
+		}
+	}
+
+	// Process pagination if an action was submitted
+	if ($detected_instance !== null) {
+		$action = $_POST['page_nav_action_' . $detected_instance];
+		$last_page = isset($_POST['current_page_display_' . $detected_instance]) ? (int)$_POST['current_page_display_' . $detected_instance] : 1;
+
+		if ($action === 'previous' && $last_page > 1) {
+			$current_page = $last_page - 1;
+		} elseif ($action === 'next') {
+			$current_page = $last_page + 1;
+		} elseif ($action === 'go') {
+			// For 'go' action, use user-entered page number
+			$goto_field = 'goto_page_' . $detected_instance;
+			if (isset($_POST[$goto_field]) && !empty($_POST[$goto_field])) {
+				$goto_page = (int)$_POST[$goto_field];
+				$current_page = max(1, min($goto_page, 999)); // Ensure valid page number
+			} else {
+				$current_page = $last_page;
+			}
+		} else {
+			$current_page = $last_page;
+		}
+	}
+
+	// Ensure current_page is always valid (minimum 1)
+	$current_page = max(1, $current_page);
+	$_POST['current_page'] = $current_page;
+
+	$page_size = isset($_POST['page_size']) && (int)$_POST['page_size'] > 0 ? (int)$_POST['page_size'] : 10;
+	$_POST['page_size'] = $page_size;
+	$offset = ($current_page - 1) * $page_size;
+	$limit_page = $page_size;
+/* */
+
+	// Get transactions with pagination
 	if( $_POST['statusFilter'] == 0 OR $_POST['statusFilter'] == 1 )
 	{
-		$trzs = $bit->get_transactions( $_POST['statusFilter'] );
+		$result = $bit->get_transactions( $_POST['statusFilter'], null, null, null, null, null, null, $offset, $limit_page );
 	}
 	else
 	{
-		$trzs = $bit->get_transactions();
+		$result = $bit->get_transactions( null, null, null, null, null, null, null, $offset, $limit_page );
 	}
-	
-/*************************************************************************************************************/
-	start_table(TABLESTYLE, "width='100%'");
-	table_header(array("Transaction Details", "Operation/Status"));
 
-	//load data
-	
-	//This foreach loop should probably be rolled up into the WHILE loop above.
-	foreach($trzs as $trz_code => $trz_data) 
-	{
-		//try to match something, interpreting saved info if status=TR_SETTLED
-		//$minfo = doMatching($myrow, $coyBankAccounts, $custBankAccounts, $suppBankAccounts);
-	/*
-	*	//now group data from tranzaction
-	*	$tid = 0;
-	*	$cids = array();
-	*
-	*	//bring trans details
-	*	$has_trz = 0;
-	*	$amount = 0;
-	*	$charge = 0;
-	*/
-	
-		require_once(__DIR__ . '/class.bi_lineitem.php');
-		foreach($trz_data as $idx => $trz) 
-		{
-			//LOGIC ERROR?
-				//We are handling line items, but then ->display out of the loop?
-				//I assume this is for lines with charges, etc which could be in the MT940 format but not QFX and therefore I'm not seeing  an issue?
-			$bi_lineitem = new bi_lineitem( $trz, $vendor_list, $optypes );
-		}	//foreach trz_data
-	/*
-	*	//cids is an empty array at this point.
-	*	$cids = implode(',', $cids);
-	*/
-		$bi_lineitem->display();
-	} //Foreach
-	end_table();
+	// Extract transactions and pagination metadata from result
+	$trzs = $result->transactions;
+	$pagination = array(
+		'total_count' => $result->total_count,
+		'current_page' => $result->current_page,
+		'total_pages' => $result->total_pages,
+		'page_size' => $limit_page,
+		'limit' => $limit_page,
+		'offset' => $result->offset
+	);
+
+	// Render using ProcessStatementsView (filter + top pagination + transactions + bottom pagination)
+	$view = new \Ksfraser\FaBankImport\Views\ProcessStatementsView($trzs, $optypes, $vendor_list);
+	$view->setPaginationData($pagination);
+	echo $view->render();
 /*************************************************************************************************************/
 }
 

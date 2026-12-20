@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gnc-v2
+     xmlns:gnc="http://www.gnucash.org/XML/gnc"
+     xmlns:act="http://www.gnucash.org/XML/act"
+     xmlns:cmdty="http://www.gnucash.org/XML/cmdty"
+     xmlns:trn="http://www.gnucash.org/XML/trn"
+     xmlns:ts="http://www.gnucash.org/XML/ts"
+     xmlns:comm="http://www.gnucash.org/XML/comm"
+     xmlns:slot="http://www.gnucash.org/XML/slot"
+     xmlns:sp="http://www.gnucash.org/XML/sp">
+<gnc:count-data cd:type="book">1</gnc:count-data>
+<gnc:book version="2.0.0">
+  <book:id type="guid">d6e0b048dbcfb6f4f7f4d94ac0b19435</book:id>
+  <gnc:account version="2.0.0">
+    <act:id type="guid">acct-1000-checking</act:id>
+    <act:name>MERCHANT 1 Checking</act:name>
+    <act:type>BANK</act:type>
+    <act:code>1000</act:code>
+    <commodity>
+      <cmdty:space>ISO4217</cmdty:space>
+      <cmdty:id>CAD</cmdty:id>
+    </commodity>
+  </gnc:account>
+  <gnc:account version="2.0.0">
+    <act:id type="guid">acct-2000-credit</act:id>
+    <act:name>MERCHANT 2 Credit Card</act:name>
+    <act:type>CREDIT</act:type>
+    <act:code>2000</act:code>
+    <commodity>
+      <cmdty:space>ISO4217</cmdty:space>
+      <cmdty:id>CAD</cmdty:id>
+    </commodity>
+  </gnc:account>
+  <gnc:account version="2.0.0">
+    <act:id type="guid">acct-3000-savings</act:id>
+    <act:name>MERCHANT 3 Savings</act:name>
+    <act:type>BANK</act:type>
+    <act:code>3000</act:code>
+    <commodity>
+      <cmdty:space>ISO4217</cmdty:space>
+      <cmdty:id>CAD</cmdty:id>
+    </commodity>
+  </gnc:account>
+
+  <gnc:transaction version="2.0.0">
+    <trn:id type="guid">txn-001-groceries</trn:id>
+    <trn:date-posted><ts:date>2024-01-15</ts:date></trn:date-posted>
+    <trn:enter-date><ts:date>2024-01-15</ts:date></trn:enter-date>
+    <trn:description>GROCERY STORE Anyville</trn:description>
+    <trn:currency><cmdty:space>ISO4217</cmdty:space><cmdty:id>CAD</cmdty:id></trn:currency>
+    <trn:splits>
+      <trn:split>
+        <sp:id type="guid">split-001</sp:id>
+        <sp:name>Groceries</sp:name>
+        <sp:value><comm:num>8500</comm:num><comm:den>100</comm:den></sp:value>
+        <sp:account><act:id type="guid">acct-2000-credit</act:id></sp:account>
+      </trn:split>
+      <trn:split>
+        <sp:id type="guid">split-002</sp:id>
+        <sp:name>Payment from checking</sp:name>
+        <sp:value><comm:num>-8500</comm:num><comm:den>100</comm:den></sp:value>
+        <sp:account><act:id type="guid">acct-1000-checking</act:id></sp:account>
+      </trn:split>
+    </trn:splits>
+  </gnc:transaction>
+
+  <gnc:transaction version="2.0.0">
+    <trn:id type="guid">txn-002-gas</trn:id>
+    <trn:date-posted><ts:date>2024-01-16</ts:date></trn:date-posted>
+    <trn:enter-date><ts:date>2024-01-16</ts:date></trn:enter-date>
+    <trn:description>GAS STATION Anyville</trn:description>
+    <trn:currency><cmdty:space>ISO4217</cmdty:space><cmdty:id>CAD</cmdty:id></trn:currency>
+    <trn:splits>
+      <trn:split>
+        <sp:id type="guid">split-003</sp:id>
+        <sp:name>Fuel</sp:name>
+        <sp:value><comm:num>6250</comm:num><comm:den>100</comm:den></sp:value>
+        <sp:account><act:id type="guid">acct-2000-credit</act:id></sp:account>
+      </trn:split>
+      <trn:split>
+        <sp:id type="guid">split-004</sp:id>
+        <sp:name>Payment from checking</sp:name>
+        <sp:value><comm:num>-6250</comm:num><comm:den>100</comm:den></sp:value>
+        <sp:account><act:id type="guid">acct-1000-checking</act:id></sp:account>
+      </trn:split>
+    </trn:splits>
+  </gnc:transaction>
+
+  <gnc:transaction version="2.0.0">
+    <trn:id type="guid">txn-003-payroll</trn:id>
+    <trn:date-posted><ts:date>2024-01-31</ts:date></trn:date-posted>
+    <trn:enter-date><ts:date>2024-01-31</ts:date></trn:enter-date>
+    <trn:description>PAYROLL DEPOSIT</trn:description>
+    <trn:currency><cmdty:space>ISO4217</cmdty:space><cmdty:id>CAD</cmdty:id></trn:currency>
+    <trn:splits>
+      <trn:split>
+        <sp:id type="guid">split-005</sp:id>
+        <sp:name>Salary</sp:name>
+        <sp:value><comm:num>350000</comm:num><comm:den>100</comm:den></sp:value>
+        <sp:account><act:id type="guid">acct-1000-checking</act:id></sp:account>
+      </trn:split>
+      <trn:split>
+        <sp:id type="guid">split-006</sp:id>
+        <sp:name>Income</sp:name>
+        <sp:value><comm:num>-350000</comm:num><comm:den>100</comm:den></sp:value>
+        <sp:account><act:id type="guid">acct-3000-savings</act:id></sp:account>
+      </trn:split>
+    </trn:splits>
+  </gnc:transaction>
+
+</gnc:book>
+</gnc-v2>

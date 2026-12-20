@@ -1,4 +1,6 @@
 <?php
+// @BABOK Referenced in RTM (FR-001 through FR-012, ARCH-001 through ARCH-010, BR-001 through BR-012) */
+/** @BABOK See docs/Requirements/ for module coverage tracking */
 
 namespace Ksfraser\Application;
 
@@ -6,11 +8,17 @@ use Ksfraser\Application\Config\Config;
 use Ksfraser\Application\Events\TransactionProcessedEvent;
 use Ksfraser\Application\Services\TransactionLogger;
 
+/**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+ */
 class Bootstrap
 {
     private $container;
     private $config;
 
+    /**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+     */
     public function __construct()
     {
         $this->container = Container::getInstance();
@@ -18,6 +26,9 @@ class Bootstrap
         $this->setupEventListeners();
     }
 
+    /**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+     */
     private function setupEventListeners(): void
     {
         $eventDispatcher = $this->container->getEventDispatcher();
@@ -30,6 +41,9 @@ class Bootstrap
         );
     }
 
+    /**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+     */
     public function run(): void
     {
         // Initialize error handling
@@ -42,6 +56,9 @@ class Bootstrap
         $this->setupLogging();
     }
 
+    /**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+     */
     private function setupErrorHandling(): void
     {
         error_reporting(E_ALL);
@@ -50,6 +67,9 @@ class Bootstrap
         });
     }
 
+    /**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+     */
     private function verifyDatabaseConnection(): void
     {
         try {
@@ -65,6 +85,9 @@ class Bootstrap
         }
     }
 
+    /**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+     */
     private function setupLogging(): void
     {
         $logPath = $this->config->get('logging.path');

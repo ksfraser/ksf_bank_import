@@ -1,6 +1,34 @@
 <?php
 
+// Project stubs loaded FIRST so they stay authoritative: composer autoload
+// files (ksfraser/famock) run inside require autoload and supplement the
+// functions fa_stubs.php does not define (function_exists guards decide).
+require_once __DIR__ . '/../includes/fa_stubs.php';
+
 require_once __DIR__ . '/../vendor/autoload.php';
+
+// Load environment variables from .env file
+$envPath = __DIR__ . '/../.env';
+if (file_exists($envPath)) {
+    $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        // Skip comments
+        if (strpos($line, '#') === 0) {
+            continue;
+        }
+        
+        // Parse key=value
+        if (strpos($line, '=') !== false) {
+            list($key, $value) = explode('=', $line, 2);
+            $key = trim($key);
+            $value = trim($value);
+            
+            // Set environment variable
+            putenv("$key=$value");
+            $_ENV[$key] = $value;
+        }
+    }
+}
 
 // Set up test environment
 error_reporting(E_ALL);
@@ -11,10 +39,12 @@ ini_set('display_startup_errors', '1');
 define('FA_ROOT', dirname(__DIR__));
 
 // Load FrontAccounting function mocks
+//
+// The controllable fa_bank_transfer double is declared before autoload (top of
+// this file), so only the mock package needs the explicit require here.
 if (file_exists(__DIR__ . '/../vendor/ksfraser/famock/php/FAMock.php')) {
     require_once __DIR__ . '/../vendor/ksfraser/famock/php/FAMock.php';
 }
-
 // Start the session BEFORE any test emits output; later session_start()
 // calls in tests see an active session instead of fataling on sent headers.
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
@@ -219,9 +249,18 @@ if (!class_exists('bi_lineitem') && file_exists(__DIR__ . '/../class.bi_lineitem
     require_once __DIR__ . '/../class.bi_lineitem.php';
 }
 
+/*
+ * The migrated line item model (src/Ksfraser/FaBankImport/Model/BiLineItemModel.php)
+ * extends the legacy generic_fa_interface base class, which lives in
+ * ksf_modules_common and is not part of this repository. Now that the model is
+ * autoloadable, the stand-in for that base class has to be declared before
+ * anything triggers the autoloader.
+ */
+require_once __DIR__ . '/unit/LineItems/Support/legacy_model_stubs.php';
+
 // Legacy global view class (no namespace); loadable without FA context.
-if (!class_exists('ViewBiLineItems') && file_exists(__DIR__ . '/../src/Ksfraser/FaBankImport/class.ViewBiLineItems.php')) {
-    require_once __DIR__ . '/../src/Ksfraser/FaBankImport/class.ViewBiLineItems.php';
+if (!class_exists('ViewBiLineItems') && file_exists(__DIR__ . '/../class.ViewBiLineItems.php')) {
+    require_once __DIR__ . '/../class.ViewBiLineItems.php';
 }
 
 // Mock App object for hooks tests (needed by HooksProductionBaselineTest)
@@ -240,3 +279,12 @@ if (!class_exists('MockApp')) {
 
 // Load test base classes (not autoloaded)
 require_once __DIR__ . '/integration/DatabaseTestCase.php';
+
+// fa function mocks come from ksfraser/famock (composer dev dependency,
+// autoload.files): includes/fa_stubs.php above supplements the UI/render side
+// only. Write-side FA stubs (write_bank_transaction, items_cart, $Refs, ...)
+// ship inside famock's FaWriteStubs.php.
+//
+// Load test stubs for missing classes
+require_once __DIR__ . '/test_stubs.php';
+// FA Mock package: ksfraser/famock (reference: /home/kevin/Documents/famock/)

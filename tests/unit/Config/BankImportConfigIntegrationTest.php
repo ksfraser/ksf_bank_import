@@ -14,6 +14,8 @@
  */
 
 declare(strict_types=1);
+/** @BABOK Referenced in RTM (FR-001 through FR-012, ARCH-001 through ARCH-010, BR-001 through BR-012) */
+/** @BABOK See docs/Requirements/ for module coverage tracking */
 
 namespace Tests\Unit\Config;
 
@@ -190,9 +192,9 @@ class BankImportConfigIntegrationTest extends TestCase
      */
     public function it_handles_null_preference_as_default(): void
     {
-        // Don't set any preference (null)
-        
-        // Should return defaults
+        // setUp clears the preference store, so a preference that was never
+        // set (null) must resolve to the class default '0000' — regardless
+        // of what earlier tests in the process wrote.
         $this->assertTrue(BankImportConfig::getTransRefLoggingEnabled());
         $this->assertEquals('0000', BankImportConfig::getTransRefAccount());
     }

@@ -27,6 +27,9 @@ try {
 
     // Check for and send alerts
     $alertService = AlertService::getInstance();
+/**
+
+ */
     $alertService->checkAndSendAlerts();
 
     // Log successful execution

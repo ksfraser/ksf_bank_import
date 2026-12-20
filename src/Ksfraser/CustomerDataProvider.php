@@ -59,6 +59,7 @@ use Ksfraser\HTML\Elements\HtmlOption;
  *
  * @see PAGE_LEVEL_DATA_LOADING_STRATEGY.md
  * @see SupplierDataProvider (simpler single-level pattern reference)
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
  */
 class CustomerDataProvider
 {
@@ -82,6 +83,7 @@ class CustomerDataProvider
      * Constructor
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function __construct()
     {
@@ -97,6 +99,7 @@ class CustomerDataProvider
      * @return array<int, array<string, mixed>> Array of customer records
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getCustomers(): array
     {
@@ -105,12 +108,8 @@ class CustomerDataProvider
             return self::$customerCache;
         }
 
-        // In production, would call:
-        // self::$customerCache = $this->loadCustomersFromDatabase();
-        // self::$isLoaded = true;
-
-        // For now, return empty array if no data set
-        self::$customerCache = [];
+        self::$customerCache = $this->loadCustomersFromDatabase();
+        self::$branchCache = $this->loadBranchesFromDatabase();
         self::$isLoaded = true;
 
         return self::$customerCache;
@@ -124,6 +123,7 @@ class CustomerDataProvider
      * @return void
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function setCustomers(array $customers): void
     {
@@ -141,6 +141,7 @@ class CustomerDataProvider
      * @return array<int, array<string, mixed>> Array of branch records for the customer
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getBranches(string $customerId): array
     {
@@ -162,6 +163,7 @@ class CustomerDataProvider
      * @return void
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function setBranches(array $branches): void
     {
@@ -180,6 +182,7 @@ class CustomerDataProvider
      *
      * @since 20251019
      * @version 1.1.0 Now uses HtmlSelect and HtmlOption classes
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function generateCustomerSelectHtml(string $fieldName, ?string $selectedId): string
     {
@@ -211,6 +214,7 @@ class CustomerDataProvider
      *
      * @since 20251019
      * @version 1.1.0 Now uses HtmlSelect and HtmlOption classes
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function generateBranchSelectHtml(string $customerId, string $fieldName, ?string $selectedBranch): string
     {
@@ -237,6 +241,7 @@ class CustomerDataProvider
      * @return string|null Customer name or null if not found
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getCustomerNameById(string $customerId): ?string
     {
@@ -259,6 +264,7 @@ class CustomerDataProvider
      * @return array<string, mixed>|null Customer record or null if not found
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getCustomerById(string $customerId): ?array
     {
@@ -282,6 +288,7 @@ class CustomerDataProvider
      * @return string|null Branch name or null if not found
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getBranchNameById(string $customerId, string $branchCode): ?string
     {
@@ -305,6 +312,7 @@ class CustomerDataProvider
      * @return array<string, mixed>|null Branch record or null if not found
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getBranchById(string $customerId, string $branchCode): ?array
     {
@@ -325,6 +333,7 @@ class CustomerDataProvider
      * @return int Number of customers in cache
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getCustomerCount(): int
     {
@@ -340,6 +349,7 @@ class CustomerDataProvider
      * @return int Number of branches for this customer
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function getBranchCount(string $customerId): int
     {
@@ -353,6 +363,7 @@ class CustomerDataProvider
      * @return bool True if data is loaded, false otherwise
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public function isLoaded(): bool
     {
@@ -367,6 +378,7 @@ class CustomerDataProvider
      * @return void
      *
      * @since 20251019
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     public static function resetCache(): void
     {
@@ -388,22 +400,31 @@ class CustomerDataProvider
      * @since 20251019
      *
      * @codeCoverageIgnore
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     private function loadCustomersFromDatabase(): array
     {
-        // TODO: Task #16 - Implement actual database loading
-        // This will be called when integrating with FA database layer
-        //
-        // Example implementation:
-        // $sql = "SELECT debtor_no, name, curr_code FROM debtors_master WHERE inactive = 0 ORDER BY name";
-        // $result = db_query($sql, "Could not load customers");
-        // $customers = [];
-        // while ($row = db_fetch_assoc($result)) {
-        //     $customers[] = $row;
-        // }
-        // return $customers;
+        if (!function_exists('db_query') || !function_exists('db_fetch')) {
+            return [];
+        }
 
-        return [];
+        $sql = "SELECT debtor_no, name, curr_code "
+            . "FROM " . TB_PREF . "debtors_master WHERE inactive=0 ORDER BY name";
+        $result = db_query($sql, "Could not load customers");
+        if (!$result) {
+            return [];
+        }
+
+        $customers = [];
+        while ($row = function_exists('db_fetch_assoc') ? db_fetch_assoc($result) : db_fetch($result)) {
+            $customers[] = [
+                'debtor_no' => (string)($row['debtor_no'] ?? ''),
+                'name' => (string)($row['name'] ?? ''),
+                'curr_code' => (string)($row['curr_code'] ?? ''),
+            ];
+        }
+
+        return $customers;
     }
 
     /**
@@ -417,25 +438,38 @@ class CustomerDataProvider
      * @since 20251019
      *
      * @codeCoverageIgnore
+ * @BABOK FR-PROC-005 | BR-PROC-001 | UAT-PROC-001
      */
     private function loadBranchesFromDatabase(): array
     {
-        // TODO: Task #16 - Implement actual database loading
-        // This will be called when integrating with FA database layer
-        //
-        // Example implementation:
-        // $sql = "SELECT debtor_no, branch_code, br_name, br_address FROM cust_branch ORDER BY debtor_no, br_name";
-        // $result = db_query($sql, "Could not load branches");
-        // $branches = [];
-        // while ($row = db_fetch_assoc($result)) {
-        //     $debtorNo = $row['debtor_no'];
-        //     if (!isset($branches[$debtorNo])) {
-        //         $branches[$debtorNo] = [];
-        //     }
-        //     $branches[$debtorNo][] = $row;
-        // }
-        // return $branches;
+        if (!function_exists('db_query') || !function_exists('db_fetch')) {
+            return [];
+        }
 
-        return [];
+        $sql = "SELECT debtor_no, branch_code, br_name, br_address "
+            . "FROM " . TB_PREF . "cust_branch ORDER BY debtor_no, br_name";
+        $result = db_query($sql, "Could not load branches");
+        if (!$result) {
+            return [];
+        }
+
+        $branches = [];
+        while ($row = function_exists('db_fetch_assoc') ? db_fetch_assoc($result) : db_fetch($result)) {
+            $debtorNo = (string)($row['debtor_no'] ?? '');
+            if ($debtorNo === '') {
+                continue;
+            }
+            if (!isset($branches[$debtorNo])) {
+                $branches[$debtorNo] = [];
+            }
+            $branches[$debtorNo][] = [
+                'debtor_no' => $debtorNo,
+                'branch_code' => (string)($row['branch_code'] ?? ''),
+                'br_name' => (string)($row['br_name'] ?? ''),
+                'br_address' => (string)($row['br_address'] ?? ''),
+            ];
+        }
+
+        return $branches;
     }
 }

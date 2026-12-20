@@ -6,6 +6,8 @@ use Ksfraser\FaBankImport\Entity\UploadedFile;
 use Ksfraser\FaBankImport\ValueObject\FileInfo;
 
 /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
+
  * Database Implementation of Uploaded File Repository
  * 
  * Handles ONLY file metadata (not file content)
@@ -14,6 +16,7 @@ use Ksfraser\FaBankImport\ValueObject\FileInfo;
  * 
  * @author Kevin Fraser
  * @since 2.0.0
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
  */
 class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
 {
@@ -21,9 +24,11 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     private const TABLE_LINKS = 'bi_file_statements';
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Ensure database tables exist (auto-migration on first use)
      * 
      * @return void
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     private function ensureTablesExist(): void
     {
@@ -38,9 +43,11 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Create database tables for file metadata
      * 
      * @return void
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     private function createTables(): void
     {
@@ -82,6 +89,7 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Save file metadata to database
      * 
      * NOTE: Does NOT save file content - only metadata
@@ -91,6 +99,7 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
      * @return int File ID
      * 
      * @throws \RuntimeException If save fails
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function save(UploadedFile $file): int
     {
@@ -123,10 +132,12 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Find file metadata by ID
      * 
      * @param int $id File ID
      * @return UploadedFile|null File entity or null if not found
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function findById(int $id): ?UploadedFile
     {
@@ -145,6 +156,7 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Find potential duplicate file
      * 
      * Checks: original filename, file size, and optionally MD5 hash
@@ -153,6 +165,7 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
      * @param FileInfo $fileInfo File information
      * @param int $windowDays How many days back to check
      * @return UploadedFile|null Duplicate file or null
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function findDuplicate(FileInfo $fileInfo, int $windowDays): ?UploadedFile
     {
@@ -175,11 +188,13 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Link file to statements (many-to-many relationship)
      * 
      * @param int $fileId File ID
      * @param array $statementIds Array of statement IDs
      * @return bool Success
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function linkToStatements(int $fileId, array $statementIds): bool
     {
@@ -210,10 +225,12 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Get statements linked to a file
      * 
      * @param int $fileId File ID
      * @return array Array of statement data
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function getLinkedStatements(int $fileId): array
     {
@@ -236,10 +253,12 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Update statement count for a file
      * 
      * @param int $fileId File ID
      * @return bool Success
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function updateStatementCount(int $fileId): bool
     {
@@ -257,12 +276,14 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Delete file metadata (CASCADE deletes links)
      * 
      * NOTE: Does NOT delete physical file - caller must handle that
      * 
      * @param int $fileId File ID
      * @return bool Success
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function delete(int $fileId): bool
     {
@@ -281,12 +302,14 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Get all files with optional filters
      * 
      * @param array $filters Optional filters (user, date_from, date_to, parser_type)
      * @param int $limit Limit results
      * @param int $offset Offset for pagination
      * @return array Array of UploadedFile entities
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function findAll(array $filters = [], int $limit = 100, int $offset = 0): array
     {
@@ -325,10 +348,12 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Get total file count with optional filters
      * 
      * @param array $filters Optional filters
      * @return int Total count
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function count(array $filters = []): int
     {
@@ -360,9 +385,11 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Get storage statistics
      * 
      * @return array Statistics (total_files, total_size, etc.)
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     public function getStatistics(): array
     {
@@ -387,10 +414,12 @@ class DatabaseUploadedFileRepository implements UploadedFileRepositoryInterface
     }
     
     /**
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      * Hydrate database row into UploadedFile entity
      * 
      * @param array $row Database row
      * @return UploadedFile
+ * @BABOK FR-IMP-003, FR-IMP-009, FR-UPL-001, FR-UPL-002, FR-UPL-003, FR-UPL-004, FR-UPL-005 | BR-IMP-003 | UAT-IMP-006
      */
     private function hydrateEntity(array $row): UploadedFile
     {

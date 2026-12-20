@@ -5,6 +5,8 @@ namespace Ksfraser\FaBankImport\Domain\ValueObjects;
 use InvalidArgumentException;
 
 /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+
  * Value Object representing match confidence calculation
  *
  * Encapsulates the multi-factor confidence score calculation based on:
@@ -16,6 +18,7 @@ use InvalidArgumentException;
  * @package Ksfraser\FaBankImport\Domain\ValueObjects
  * @author  Kevin Fraser
  * @version 1.0.0
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
  */
 class MatchConfidence
 {
@@ -45,12 +48,14 @@ class MatchConfidence
     private const STRENGTH_WEIGHT = 0.4;
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Create a new MatchConfidence value object
      *
      * @param float $keywordCoverage Percentage of search keywords matched (0-100)
      * @param float $scoreStrength   Percentage of top score achieved (0-100)
      *
      * @throws InvalidArgumentException If percentages are invalid
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function __construct(float $keywordCoverage, float $scoreStrength)
     {
@@ -63,9 +68,11 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get keyword coverage percentage
      *
      * @return float
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getKeywordCoverage(): float
     {
@@ -73,9 +80,11 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get score strength percentage
      *
      * @return float
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getScoreStrength(): float
     {
@@ -83,9 +92,11 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get overall confidence percentage
      *
      * @return float
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getPercentage(): float
     {
@@ -93,11 +104,13 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if confidence meets threshold
      *
      * @param float $threshold Minimum confidence percentage (0-100)
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function meetsThreshold(float $threshold): bool
     {
@@ -105,11 +118,13 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if this is a high confidence match
      *
      * Defined as >= 70% confidence
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function isHighConfidence(): bool
     {
@@ -117,11 +132,13 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if this is a medium confidence match
      *
      * Defined as 40% - 69% confidence
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function isMediumConfidence(): bool
     {
@@ -129,11 +146,13 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if this is a low confidence match
      *
      * Defined as < 40% confidence
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function isLowConfidence(): bool
     {
@@ -141,9 +160,11 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get confidence level as string
      *
      * @return string "high", "medium", or "low"
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getLevel(): string
     {
@@ -157,6 +178,7 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Create from match statistics
      *
      * @param int   $matchedKeywordCount Number of keywords that matched
@@ -166,6 +188,7 @@ class MatchConfidence
      *
      * @return self
      * @throws InvalidArgumentException If statistics are invalid
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public static function fromMatchStatistics(
         int $matchedKeywordCount,
@@ -205,9 +228,11 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Convert to array representation
      *
      * @return array<string, mixed>
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function toArray(): array
     {
@@ -220,9 +245,11 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * String representation
      *
      * @return string
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function __toString(): string
     {
@@ -236,11 +263,13 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Calculate overall confidence percentage
      *
      * Formula: (keyword_coverage * 0.6) + (score_strength * 0.4)
      *
      * @return float
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function calculate(): float
     {
@@ -249,12 +278,14 @@ class MatchConfidence
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Validate percentage value
      *
      * @param float  $value Percentage value
      * @param string $name  Name for error message
      *
      * @throws InvalidArgumentException If percentage is invalid
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function validatePercentage(float $value, string $name): void
     {

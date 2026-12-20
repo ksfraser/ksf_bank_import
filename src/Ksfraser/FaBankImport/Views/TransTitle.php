@@ -1,0 +1,35 @@
+<?php
+// @BABOK RTM: FR-009 / IR-001 / ARCH-008 (domain layer)
+/** @BABOK RTM: ARCH-009 / BR-009 / FR-009*/
+
+namespace Ksfraser\FaBankImport\Views;
+
+use Ksfraser\HTML\Composites\LabelRowBase;
+
+/**
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+
+ * TransTitle - Display transaction title row
+ * 
+ * Shows the transaction title/description from the bank statement.
+ * 
+ * @package Views
+ * @since 20251019 - Fixed missing property assignment, added use statement, PHPDoc
+ */
+class TransTitle extends LabelRowBase
+{
+	/**
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 * Create transaction title row
+	 * 
+	 * @param object $bi_lineitem The bank import line item with transactionTitle property
+	 */
+	function __construct( $bi_lineitem )
+	{
+		// Set properties BEFORE calling parent::__construct()
+		$this->label = "Trans Title:";
+		$this->data =  $bi_lineitem->getTransactionTitle();
+		
+		parent::__construct( "" );
+	}
+}

@@ -15,23 +15,54 @@ use Ksfraser\HTML\HtmlElementInterface;
 *		font-family
 *		font-size
 *		text-align
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
 */
 class HtmlStyleList implements HtmlElementInterface
 {
 	protected $styleArray;
-        function __constructor( HtmlStyle $style )
+        /**
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+         */
+        function __construct( ?HtmlStyle $style = null )
         {
-                $this->addStyle( $style );
+                $this->styleArray = array();
+                if( $style !== null )
+                {
+                        $this->addStyle( $style );
+                }
         }
+        /**
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+         */
         function addStyle( HtmlStyle $style )
         {
                 $this->styleArray[] = $style;
         }
-        public function toHtml() {
+        /**
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+ * Get the inner CSS declarations for the styles in the list,
+ * without the style=" " attribute wrapper.
+         */
+        function getStylesString(): string
+        {
+                $html = "";
+                foreach( $this->styleArray as $style )
+                {
+                        $html .= $style->getHtml();
+                }
+                return $html;
+        }
+        /**
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+         */
+        public function toHtml(): void {
                 echo $this->getHtml();
         }
  
-	function getHtml()
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function getHtml(): string
 	{
 		if( count( $this->styleArray ) > 0 )
 		{

@@ -18,22 +18,7 @@ $path_to_root = "../..";
  * */
 
 //TODO
-//	Update the queries in the functions to use $this->table_details['tablename'] instead of .TB_PREF."bi_transactions
-//
-// TODO - Future Filter Enhancements (Mantis #3188 follow-up):
-//	1. Add transaction amount range filter (min/max) - see get_transactions() line 425
-//	   - Useful for finding large transactions or specific amount ranges
-//	   - Should support: minAmount and maxAmount parameters
-//	   - Implementation: WHERE t.transactionAmount >= minAmount AND t.transactionAmount <= maxAmount
-//	
-//	2. Add transaction title filter (LIKE search) - see get_transactions() line 430
-//	   - Useful for searching by vendor name, description, memo text
-//	   - Should support: partial text matching with wildcards
-//	   - Implementation: WHERE t.transactionTitle LIKE '%searchText%'
-//	   - Consider: Case-insensitive search, multiple keywords (AND/OR logic)
-//	
-//	See: Services/TransactionFilterService.php for scaffolded implementation
-//	See: header_table.php for UI element placement notes 
+//	Update the queries in the functions to use $this->table_details['tablename'] instead of .TB_PREF."bi_transactions 
 
 /*
  *
@@ -81,8 +66,18 @@ if ( !defined( 'KSF_TEST_COMPAT' ) )
 	| merchant            | varchar(64)  | NO   |     | NULL    |                |
 	| category            | varchar(64)  | NO   |     | NULL    |                |
 	| sic                 | varchar(64)  | NO   |     | NULL    |                |
-	| memo                | varchar(64)  | NO   |     | NULL    |                |
+	| memo                | varchar(255) | NO   |     | NULL    |                |
 	| checknumber         | int(11)      | NO   |     | NULL    |                |
+	| city                | varchar(64)  | YES  |     | NULL    |                |
+	| province            | varchar(32)  | YES  |     | NULL    |                |
+	| country             | varchar(32)  | YES  |     | NULL    |                |
+	| postalcode          | varchar(16)  | YES  |     | NULL    |                |
+	| address             | varchar(255) | YES  |     | NULL    |                |
+	| rewards             | varchar(32)  | YES  |     | NULL    |                |
+	| cardnumber          | varchar(32)  | YES  |     | NULL    |                |
+	| nameoncard          | varchar(64)  | YES  |     | NULL    |                |
+	| email               | varchar(128) | YES  |     | NULL    |                |
+	| phone               | varchar(32)  | YES  |     | NULL    |                |
 	| matched             | int(1)       | NO   |     | 0       |                |
 	| created             | int(1)       | NO   |     | 0       |                |
 *	+---------------------+--------------+------+-----+---------+----------------+
@@ -165,6 +160,18 @@ class bi_transactions_model extends generic_fa_interface_model {
 		// Bank identity metadata for posting-time account association
 		self::ensure_column($table, 'bankid', 'VARCHAR(64) NULL');
 		self::ensure_column($table, 'intu_bid', 'VARCHAR(64) NULL');
+		// Detail exported alongside the merchant (city/province/postal/...)
+		self::ensure_column($table, 'city', 'VARCHAR(64) NULL');
+		self::ensure_column($table, 'province', 'VARCHAR(32) NULL');
+		self::ensure_column($table, 'country', 'VARCHAR(32) NULL');
+		self::ensure_column($table, 'postalcode', 'VARCHAR(16) NULL');
+		self::ensure_column($table, 'address', 'VARCHAR(255) NULL');
+		self::ensure_column($table, 'rewards', 'VARCHAR(32) NULL');
+		self::ensure_column($table, 'cardnumber', 'VARCHAR(32) NULL');
+		self::ensure_column($table, 'nameoncard', 'VARCHAR(64) NULL');
+		self::ensure_column($table, 'email', 'VARCHAR(128) NULL');
+		self::ensure_column($table, 'phone', 'VARCHAR(32) NULL');
+		self::widen_column($table, 'memo', 'VARCHAR(255)');
 	}
 
 	private static function table_exists(string $table): bool
@@ -185,6 +192,30 @@ class bi_transactions_model extends generic_fa_interface_model {
 			return;
 		}
 		db_query('ALTER TABLE `' . $table . '` ADD COLUMN `' . $column . '` ' . $definition, 'Failed adding column to bi_transactions');
+	}
+
+	/**
+	 * Widen an existing column when its current definition is shorter than the
+	 * one the importer writes.
+	 *
+	 * @param string $table      Table name (already prefixed).
+	 * @param string $column     Column name.
+	 * @param string $definition Full new definition, e.g. "VARCHAR(255)".
+	 * @return void
+	 * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+	 */
+	private static function widen_column(string $table, string $column, string $definition): void
+	{
+		if (!self::table_exists($table) || !self::column_exists($table, $column)) {
+			return;
+		}
+		$res = db_query('SHOW COLUMNS FROM `' . $table . '` LIKE ' . db_escape($column), 'Failed reading column definition');
+		$row = db_fetch_assoc($res);
+		$current = isset($row['Type']) ? strtolower((string) $row['Type']) : '';
+		if ($current === strtolower($definition)) {
+			return;
+		}
+		db_query('ALTER TABLE `' . $table . '` MODIFY COLUMN `' . $column . '` ' . $definition, 'Failed widening column on bi_transactions');
 	}
 
 	var $id_bi_transactions_model;	//!< Index of table
@@ -211,7 +242,17 @@ class bi_transactions_model extends generic_fa_interface_model {
 	protected $merchant;            //| varchar(64)  | NO   |     | NULL    |                |
 	protected $category;            //| varchar(64)  | NO   |     | NULL    |                |
 	protected $sic;                 //| varchar(64)  | NO   |     | NULL    |                |
-	protected $memo;                //| varchar(64)  | NO   |     | NULL    |                |
+	protected $memo;                //| varchar(255) | NO   |     | NULL    |                |
+	protected $city;                //| varchar(64)  | YES  |     | NULL    |                |
+	protected $province;            //| varchar(32)  | YES  |     | NULL    |                |
+	protected $country;             //| varchar(32)  | YES  |     | NULL    |                |
+	protected $postalcode;          //| varchar(16)  | YES  |     | NULL    |                |
+	protected $address;             //| varchar(255) | YES  |     | NULL    |                |
+	protected $rewards;             //| varchar(32)  | YES  |     | NULL    |                |
+	protected $cardnumber;          //| varchar(32)  | YES  |     | NULL    |                |
+	protected $nameoncard;          //| varchar(64)  | YES  |     | NULL    |                |
+	protected $email;               //| varchar(128) | YES  |     | NULL    |                |
+	protected $phone;               //| varchar(32)  | YES  |     | NULL    |                |
 	protected $checknumber;	//!<int
 	protected $matched;	//!<bool
 	protected $created;	//!<bool
@@ -278,7 +319,17 @@ class bi_transactions_model extends generic_fa_interface_model {
 		$this->fields_array[] = array('name'=> 'merchant', 'label' => 'Merchant', 'type' => 'varchar(64)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'category', 'label' => 'Category', 'type' => 'varchar(64)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'sic', 'label' => 'S I Code', 'type' => 'varchar(64)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
-		$this->fields_array[] = array('name'=> 'memo', 'label' => 'Memo', 'type' => 'varchar(64)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'memo', 'label' => 'Memo', 'type' => 'varchar(255)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'city', 'label' => 'City', 'type' => 'varchar(64)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'province', 'label' => 'Province / State', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'country', 'label' => 'Country', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'postalcode', 'label' => 'Postal / Zip', 'type' => 'varchar(16)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'address', 'label' => 'Address', 'type' => 'varchar(255)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'rewards', 'label' => 'Rewards', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'cardnumber', 'label' => 'Card Number', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'nameoncard', 'label' => 'Name on Card', 'type' => 'varchar(64)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'email', 'label' => 'Payee Email', 'type' => 'varchar(128)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
+		$this->fields_array[] = array('name'=> 'phone', 'label' => 'Payee Phone', 'type' => 'varchar(32)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'checknumber', 'label' => 'Check Number', 'type' => 'int(11)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => 'NULL' );
 		$this->fields_array[] = array('name'=> 'matched', 'label' => 'Matched', 'type' => 'int(1)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => '0' );
 		$this->fields_array[] = array('name'=> 'created', 'label' => 'Created', 'type' => 'int(1)', 'null' => 'NULL', 'readwrite' => 'readwrite', 'comment' => '', 'default' => '0' );
@@ -446,7 +497,7 @@ class bi_transactions_model extends generic_fa_interface_model {
 	******************************************************************************/
 	function db_prevoid( $type, $trans_no )
 	{
-		if( is_array( $type ) )
+		if( is_array( $trans_type ) )
 		{
 			$trans_type = $type['trans_type'];
 		}
@@ -469,9 +520,25 @@ class bi_transactions_model extends generic_fa_interface_model {
 	* Get transactions details for display
 	*
 	* @param int status
-	* @returns array transaction rows sorted
+	* @param string|null $transAfterDate Date filter start (defaults to $_POST['TransAfterDate'])
+	* @param string|null $transToDate Date filter end (defaults to $_POST['TransToDate'])
+	* @param float|null $transactionAmount Amount filter (unused, legacy parity)
+	* @param string|null $transactionTitle Title filter (unused, legacy parity)
+	* @param int|null $limit Legacy single LIMIT parameter
+	* @param string|null $bankAccount Bank account filter (parity with prod; not yet filtering)
+	* @param int $offset Pagination offset (default 0)
+	* @param int $limit_page Number of rows per page (default 5)
+	* @returns \Ksfraser\FaBankImport\Results\PaginatedTransactionResult Value object containing:
+	*                  - transactions: array of transaction rows keyed by transactionCode
+	*                  - total_count: total count of matching transactions
+	*                  - current_page: current page number
+	*                  - total_pages: total number of pages
+	*                  - offset: current offset
+	*                  - limit: current limit per page
+	*                  (implements IteratorAggregate/Countable for legacy array-compat)
+	* @throws \InvalidArgumentException if pagination values fail validation
 	***************************************************************************/
-	function get_transactions( $status = null, $transAfterDate = null, $transToDate = null, $transactionAmount = null, $transactionTitle = null, $limit = null, $bankAccount = null ) 
+	function get_transactions( $status = null, $transAfterDate = null, $transToDate = null, $transactionAmount = null, $transactionTitle = null, $limit = null, $bankAccount = null, $offset = 0, $limit_page = 5 )
 	{
 		if( null == $transAfterDate )
 		{
@@ -481,20 +548,46 @@ class bi_transactions_model extends generic_fa_interface_model {
 		{
 			$transToDate = $_POST['TransToDate'];
 		}
-		if( null == $bankAccount )
-		{
-			$bankAccount = isset($_POST['bankAccountFilter']) ? $_POST['bankAccountFilter'] : 'ALL';
-		}
-		
 		$trzs = array();
    		$sql = " SELECT t.*, s.account our_account, s.currency from " . TB_PREF . "bi_transactions t LEFT JOIN " . TB_PREF . "bi_statements as s ON t.smt_id = s.id";
-		
-		// Use TransactionFilterService to build WHERE clause
-		require_once(__DIR__ . '/Services/TransactionFilterService.php');
-		$filterService = new \KsfBankImport\Services\TransactionFilterService();
-		$sql .= $filterService->buildWhereClause($transAfterDate, $transToDate, $status, $bankAccount);
+	       	$sql .= " WHERE t.valueTimestamp >= '" . date2sql( $transAfterDate ) . "' AND t.valueTimestamp < '" . date2sql( $transToDate ) . "'";
+		if( null !== $status )
+        	{
+              		$sql .= "  AND t.status = '" . $status . "'";
+        	}
+		if( null !== $bankAccount )
+        	{
+			//Need further investigation in account since it isn't always the full number
+              		//$sql .= "  AND t.account = '" . $bankAccount . "'";
+              		//$sql .= "  AND t.acctid = '" . $bankAccount . "'";
+        	}
+/*
+		if( null !== $transactionAmount )
+        	{
+              		$sql .= "  AND t.transactionAmount = '" . $transactionAmount . "'";
+        	}
+*/
+/*
+		if( null !== $transactionTitle )
+        	{
+              		$sql .= "  AND t.transactionTitle = '" . $transactionTitle . "'";
+        	}
+*/
 
-		if( null !== $limit )
+		// Get total count using dedicated counter service (SRP)
+		$counter = new \Ksfraser\FaBankImport\Services\TransactionCounter();
+		$total_count = $counter->count( substr( $sql, strpos( $sql, " WHERE " ) ) );
+
+		// Apply sorting BEFORE pagination
+        	$sql .= " ORDER BY t.valueTimestamp ASC";
+
+		// Apply pagination if using new offset/limit_page parameters (when called with explicit values)
+		// Otherwise use legacy limit behavior
+		if( $offset > 0 || $limit_page !== 5 || ($limit === null && !isset($this->limit)) )
+		{
+			$sql .= " LIMIT " . (int)max(1, $limit_page) . " OFFSET " . (int)max(0, $offset);
+		}
+		else if( null !== $limit )
 		{
 			if( is_numeric( $limit ) )
 			{
@@ -505,10 +598,8 @@ class bi_transactions_model extends generic_fa_interface_model {
 		{
 			$sql .= " LIMIT $this->limit ";
 		}
-        	$sql .= " ORDER BY t.valueTimestamp ASC";
 
-         	$res = db_query($sql, 'unable to get transactions data');
-	        $result = db_query($sql, "could not get transaction data");
+         	$result = db_query($sql, "could not get transaction data");
         	while($myrow = db_fetch($result))
         	{
         	        //display_notification( __FILE__ . "::" . __LINE__ );
@@ -519,7 +610,22 @@ class bi_transactions_model extends generic_fa_interface_model {
         	        }
         	        $trzs[$trz_code][] = $myrow;
         	}
-	        return $trzs;
+
+		// Calculate pagination metadata
+		$limit_page = max(1, (int)$limit_page);
+		$offset = max(0, (int)$offset);
+		$current_page = (int)(($offset / $limit_page) + 1);
+		$total_pages = (int)ceil($total_count / $limit_page);
+
+		// Return wrapped structure with pagination metadata
+	        return new \Ksfraser\FaBankImport\Results\PaginatedTransactionResult(
+	        	$trzs,
+	        	$total_count,
+	        	$current_page,
+	        	$total_pages,
+	        	$offset,
+	        	$limit_page
+	        );
 	}
 	/**//**********************************************************************
 	* Get a specific transaction's details
@@ -567,7 +673,7 @@ class bi_transactions_model extends generic_fa_interface_model {
 		$sql = "SELECT count(*) as count, `account`, `g_option`, `g_partner` FROM `0_bi_transactions` group by account, g_option, g_partner";
 		if( null != $account )
 			$sql .= " WHERE account = '" . $account . "'";
-	        $result = db_query($sql, "could not get transaction with account $account");
+	        $result = db_query($sql, "could not get transaction with id $tid");
 	        return db_fetch($result);
 	}
 	/**//**********************************************************************
@@ -602,7 +708,8 @@ class bi_transactions_model extends generic_fa_interface_model {
 	{
                $sql = 	"INSERT IGNORE INTO " . $this->table_details['tablename'] .
 			"(smt_id, valueTimestamp, entryTimestamp, account, accountName, transactionType, " .
-                    		"transactionCode, transactionCodeDesc, transactionDC, transactionAmount, transactionTitle, merchant, category, status, memo, sic, acctid, fitid, bankid, intu_bid, checknumber ) " .
+                    		"transactionCode, transactionCodeDesc, transactionDC, transactionAmount, transactionTitle, merchant, category, status, memo, sic, acctid, fitid, bankid, intu_bid, checknumber, " .
+			"city, province, country, postalcode, address, rewards, cardnumber, nameoncard, email, phone ) " .
 			" VALUES( " .
 		                    db_escape($this->smt_id) . ", ".
 		                    db_escape($this->valueTimestamp) . ", ".
@@ -624,7 +731,17 @@ class bi_transactions_model extends generic_fa_interface_model {
                                 db_escape($this->fitid) . ", " .
                                 db_escape($this->bankid) . ", " .
                                 db_escape($this->intu_bid) . ", " .
-		                    db_escape($this->checknumber) . 
+		                    db_escape($this->checknumber) . ", " .
+		                    db_escape($this->city) . ", " .
+		                    db_escape($this->province) . ", " .
+		                    db_escape($this->country) . ", " .
+		                    db_escape($this->postalcode) . ", " .
+		                    db_escape($this->address) . ", " .
+		                    db_escape($this->rewards) . ", " .
+		                    db_escape($this->cardnumber) . ", " .
+		                    db_escape($this->nameoncard) . ", " .
+		                    db_escape($this->email) . ", " .
+		                    db_escape($this->phone) .
 			")";
 		return $sql;
 	}
@@ -658,7 +775,17 @@ class bi_transactions_model extends generic_fa_interface_model {
                         "fitid=" . db_escape($this->fitid) . ", " .
                         "bankid=" . db_escape($this->bankid) . ", " .
                         "intu_bid=" . db_escape($this->intu_bid) . ", " .
-                    	"checknumber=" .  db_escape($this->checknumber);
+                    	"checknumber=" .  db_escape($this->checknumber) . ", " .
+			"city=" .  db_escape($this->city) . ", ".
+			"province=" .  db_escape($this->province) . ", ".
+			"country=" .  db_escape($this->country) . ", ".
+			"postalcode=" .  db_escape($this->postalcode) . ", ".
+			"address=" .  db_escape($this->address) . ", ".
+			"rewards=" .  db_escape($this->rewards) . ", ".
+			"cardnumber=" .  db_escape($this->cardnumber) . ", ".
+			"nameoncard=" .  db_escape($this->nameoncard) . ", ".
+			"email=" .  db_escape($this->email) . ", ".
+			"phone=" .  db_escape($this->phone);
 		$sql .=	" WHERE ";
 		return $sql;
 	}

@@ -23,11 +23,14 @@ require_once 'includes/qfx_parser.php';
 page(_($help_context = "Import Bank Statement"));
 
 
-        include_once "Views/module_menu_view.php"; // Include the ModuleMenuView class
-        $menu = new \Views\ModuleMenuView();
+        // The menu view of the module is autoloadable.
+        $menu = new \Ksfraser\FaBankImport\Views\ModuleMenuView();
         $menu->renderMenu(); // Render the module menu
 
 
+/**
+ * @BABOK FR-IMP-001, FR-IMP-002, FR-IMP-005, FR-IMP-007, FR-IMP-008, FR-IMP-010 | BR-IMP-001 | UAT-IMP-001
+ */
 function import_statements() {
     start_table(TABLESTYLE);
     start_row();
@@ -64,6 +67,9 @@ function import_statements() {
 * @param array statements
 * @return string summary of import (errors, imports, updates)
 *************************************************************/
+/**
+ * @BABOK FR-IMP-007, FR-IMP-008, FR-IMP-010 | BR-IMP-001 | UAT-IMP-001
+ */
 function importStatement($smt) 
 {
 		//display_notification( __FILE__ . "::" . __LINE__ . ":" . print_r( $smt, true ) );
@@ -124,7 +130,7 @@ function importStatement($smt)
 */
 			} catch( Exception $e )
 			{
-				display_error( __FILE__ . "::" . __LINE__ . print_r( $e, tru ) );
+				display_error( __FILE__ . "::" . __LINE__ . print_r( $e, true ) );
 			}
 		//var_dump( __FILE__ . "::" . __LINE__  );
 		//var_dump( $bit );
@@ -178,6 +184,9 @@ function importStatement($smt)
 }	//import_statement fc
 
 
+/**
+ * @BABOK FR-IMP-001, FR-IMP-002, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
+ */
 function do_upload_form() {
     $parsers = array();
     $_parsers = getParsers();
@@ -192,11 +201,13 @@ function do_upload_form() {
     table_header($th);
 
     label_row(_("Format:"), array_selector('parser', null, $parsers, array('select_submit' => true)));
-    foreach($_parsers[$_POST['parser']]['select'] as $param => $label) {
+    $parserId = isset($_POST['parser']) ? (string) $_POST['parser'] : '';
+    $parserFields = isset($_parsers[$parserId]['select']) ? $_parsers[$parserId]['select'] : array();
+    foreach($parserFields as $param => $label) {
 
 	switch($param) {
 	    case 'bank_account':
-		bank_accounts_list_row($label, 'bank_account', $selected_id=null, $submit_on_change=false);
+		render_bank_account_field($label, 'bank_account', $parserId);
 	    break;
 
 	}
@@ -209,12 +220,48 @@ function do_upload_form() {
     submit_cells('upload', _("Upload"));
     end_row();
 
-    end_table(1);
-    div_end();
+	end_table(1);
+	div_end();
+}
+
+/**
+ * Render the bank-account picker row for the selected parser.
+ *
+ * Parsers that can read the account from the statement itself (QFX/OFX)
+ * declare 'bank_account' as optional. Their picker gets an explicit empty
+ * entry so an upload can proceed without a selection; required parsers keep
+ * FA's standard, unmodified picker.
+ *
+ * @param string $label    Row label.
+ * @param string $name     Field name.
+ * @param string $parserId Parser key from getParsers().
+ * @return void
+ * @BABOK FR-IMP-001, FR-IMP-002 | BR-IMP-001 | UAT-IMP-001
+ */
+function render_bank_account_field($label, $name, $parserId)
+{
+    if (parser_field_is_required($parserId, $name)) {
+	bank_accounts_list_row($label, $name, $selected_id=null, $submit_on_change=false);
+	return;
+    }
+
+    echo "<tr><td class='label'>" . $label . ' (' . _("optional") . ")</td>\n";
+    echo "<td>" . bank_accounts_list($name, null, false, _("— use the account in the file —")) . "</td></tr>\n";
 }
 
 
+/**
+ * @BABOK FR-IMP-005, FR-IMP-006 | BR-IMP-001 | UAT-IMP-001
+ */
 function parse_uploaded_files() {
+    $parserId = isset($_POST['parser']) ? (string) $_POST['parser'] : '';
+    $selectedBankAccountId = isset($_POST['bank_account']) ? (int) $_POST['bank_account'] : 0;
+
+    if ($selectedBankAccountId <= 0 && parser_field_is_required($parserId, 'bank_account')) {
+	display_error(_("Select the FrontAccounting bank account this statement belongs to."));
+	return;
+    }
+
     start_table(TABLESTYLE);
     start_row();
     
@@ -228,12 +275,22 @@ function parse_uploaded_files() {
     //prepare static data for parser
     $static_data = array();
     $_parsers = getParsers();
+    $parserFields = isset($_parsers[$parserId]['select']) ? $_parsers[$parserId]['select'] : array();
     //display_notification( print_r( $_POST ) );
-    foreach($_parsers[$_POST['parser']]['select'] as $param => $label) {
+    foreach($parserFields as $param => $label) {
 	switch($param) {
 	    case 'bank_account':
+		if ($selectedBankAccountId <= 0) {
+		    // Optional and left blank: the parser reads the account
+		    // from the statement itself.
+		    break;
+		}
 		//get bank account data
-		$bank_account = get_bank_account($_POST['bank_account']);
+		$bank_account = get_bank_account($selectedBankAccountId);
+		if (!is_array($bank_account)) {
+		    display_error(_("The selected bank account could not be loaded."));
+		    break;
+		}
     //display_notification( __FILE__ . "::" . __LINE__ . "::" . "Bank Account Details from get_bank_account for Bank passed in from form::" .  print_r( $bank_account, true ) );
 		$static_data['account'] = $bank_account['bank_account_number'];
 		$static_data['account_number'] = $bank_account['bank_account_number'];
@@ -252,8 +309,14 @@ function parse_uploaded_files() {
     $trz_ok = 0;
     $smt_err = 0;
     $trz_err = 0;
+    $multistatements = array();
+    $uploaded_filenames = array();
 
     foreach($_FILES['files']['name'] as $id=>$fname) {
+	if ($fname === '' || $fname === null) {
+	    continue;
+	}
+	$uploaded_filenames[$id] = $fname;
     	display_notification( __FILE__ . "::" . __LINE__ . "  Processing file `$fname` with format `{$_parsers[$_POST['parser']]['name']}`" );
     	//echo  __FILE__ . "::" . __LINE__ . "Processing file `$fname` with format `{$_parsers[$_POST['parser']]['name']}`...\n";
 
@@ -265,6 +328,7 @@ function parse_uploaded_files() {
         }
 
     	$statements = $parser->parse($content, $static_data, $debug=false); // false for no debug, true for debug
+	$multistatements[$id] = $statements;
 	if( $debug )
 	{
 		var_dump( __FILE__ . "::" . __LINE__ . ":: Statements post parsing"  );
@@ -296,17 +360,237 @@ function parse_uploaded_files() {
     start_row();
     echo '<td>';
 	submit_center_first('goback', 'Go back');
-	if ($smt_err == 0)
-	    submit_center_last('import', 'Import');
 
     echo '</td>';
     end_row();
-    
+
     end_table(1);
     hidden('parser', $_POST['parser']);
     if ($smt_err == 0) {
-	$_SESSION['statements'] = serialize($statements);
+	if (offer_account_resolution_step($multistatements, $uploaded_filenames) === false) {
+	    // Nothing is unresolved: the import is offered on the stored statements.
+	    flatten_statements_into_session($multistatements);
+	    submit_center_last('import', 'Import');
+	}
     }
+}
+
+/**
+ * The statements that remain after the whole upload flow, flattened for the import.
+ *
+ * @param array<int, array<int|string, object>> $multistatements File index => statements
+ * @return void
+ * @BABOK FR-IMP-006, FR-004 | BR-IMP-004 | UAT-IMP-005
+ */
+function flatten_statements_into_session(array $multistatements): void
+{
+    $statements = [];
+
+    foreach ($multistatements as $fileStatements) {
+        foreach ($fileStatements as $smt) {
+            $statements[] = $smt;
+        }
+    }
+
+    $_SESSION['statements'] = serialize($statements);
+}
+
+/**
+ * The saved detected-account => FA account associations the user remembered earlier.
+ *
+ * @param array<int, array<int|string, object>> $multistatements File index => statements
+ * @return array<string, string> The detected account id => FA bank account number
+ * @BABOK FR-IMP-006, FR-006 | BR-IMP-004 | UAT-IMP-005
+ */
+function load_saved_account_associations(array $multistatements): array
+{
+    $mapping = new \Ksfraser\FaBankImport\Service\StatementAccountMappingService();
+    $repo = new \Ksfraser\FaBankImport\Repository\DatabaseConfigRepository();
+
+    $detectedAll = [];
+    foreach ($mapping->collectDetectedAccountsByFile($multistatements) as $detectedList) {
+        foreach ($detectedList as $detected) {
+            $detectedAll[$detected] = true;
+        }
+    }
+
+    $resolved = [];
+    foreach (array_keys($detectedAll) as $detected) {
+        $key = \Ksfraser\FaBankImport\Service\DetectedAccountAssociationKey::forDetectedAccount((string) $detected);
+        $bankAccountId = $repo->get($key);
+        if ($bankAccountId === null || $bankAccountId === '' || (int) $bankAccountId <= 0) {
+            continue;
+        }
+        $ba = get_bank_account((int) $bankAccountId);
+        if (is_array($ba) && !empty($ba['bank_account_number'])) {
+            $resolved[$detected] = $ba['bank_account_number'];
+        }
+    }
+
+    return $resolved;
+}
+
+
+/**
+ * Run the account resolution step after the upload.
+ *
+ * Auto-applies the saved associations first; whatever is still unresolved
+ * gets the blocking resolution screen and no Import button (FR-002, FR-006).
+ *
+ * @param array<int, array<int|string, object>> $multistatements File index => statements
+ * @param array<int, string>                    $uploaded_filenames File index => uploaded file name
+ * @return bool True when the blocking screen was rendered
+ * @BABOK FR-IMP-006, FR-002 | BR-IMP-004 | UAT-IMP-005
+ */
+function offer_account_resolution_step(array $multistatements, array $uploaded_filenames): bool
+{
+    $resolution = new \Ksfraser\FaBankImport\Service\AccountResolutionService(
+        new \Ksfraser\FaBankImport\Service\StatementAccountMappingService(),
+        new \Ksfraser\FaBankImport\Repository\FaBankAccountDirectory()
+    );
+
+    // Warn when the account(s) detected in the file do not match the bank
+    // account the user selected in the upload form - the selection may be
+    // wrong and can still be corrected (FR-001, FR-002).
+    if (isset($_POST['bank_account']) && (int) $_POST['bank_account'] > 0) {
+        $selectedAccount = get_bank_account((int) $_POST['bank_account']);
+        if (is_array($selectedAccount) && !empty($selectedAccount['bank_account_number'])) {
+            foreach (
+                $resolution->collectSelectionMismatches(
+                    $multistatements,
+                    (string) $selectedAccount['bank_account_number']
+                ) as $detectedMismatch
+            ) {
+                display_warning(sprintf(
+                    _("The account detected in the uploaded file ('%s') does not match the bank account you selected ('%s'). Verify the account mapping before importing."),
+                    $detectedMismatch,
+                    (string) $selectedAccount['bank_account_number']
+                ));
+            }
+        }
+    }
+
+    $savedMap = load_saved_account_associations($multistatements);
+    $multistatements = $resolution->applySavedAssociations($multistatements, $savedMap);
+
+    $unresolved = $resolution->collectUnresolved($multistatements, $savedMap);
+    if ($unresolved === []) {
+        return false;
+    }
+
+    $_SESSION[\Ksfraser\FaBankImport\Views\AccountResolutionView::SESSION_KEY] = serialize($multistatements);
+
+    $view = new \Ksfraser\FaBankImport\Views\AccountResolutionView();
+    $view->renderBlocking($unresolved, $resolution->availableBankAccounts(), $uploaded_filenames);
+
+    return true;
+}
+
+/**
+ * Handle the Proceed button of the resolution screen.
+ *
+ * @return void
+ * @BABOK FR-IMP-006, FR-004 | BR-IMP-004 | UAT-IMP-005
+ */
+function resolve_account_mappings(): void
+{
+    start_table(TABLESTYLE);
+    start_row();
+    echo "<td width=100%><pre>\n";
+
+    if (empty($_SESSION[\Ksfraser\FaBankImport\Views\AccountResolutionView::SESSION_KEY])) {
+        display_error(_("No pending account resolution session found. Please upload the file(s) again."));
+        echo "</pre></td>";
+        end_row();
+        end_table(1);
+        return;
+    }
+
+    $multistatements = unserialize($_SESSION[\Ksfraser\FaBankImport\Views\AccountResolutionView::SESSION_KEY]);
+    $decisions = \Ksfraser\FaBankImport\Views\AccountResolutionView::collectSubmittedMapping($_POST);
+
+    $accounts = (new \Ksfraser\FaBankImport\Service\AccountResolutionService(
+        new \Ksfraser\FaBankImport\Service\StatementAccountMappingService(),
+        new \Ksfraser\FaBankImport\Repository\FaBankAccountDirectory()
+    ))->availableBankAccounts();
+    $accountById = [];
+    foreach ($accounts as $account) {
+        $accountById[$account['id']] = $account;
+    }
+
+    $detectedToAccountNumber = [];
+    $remembered = [];
+
+    foreach ($decisions as $decision) {
+        if ($decision['detected'] === '') {
+            continue;
+        }
+        if ($decision['selected'] <= 0) {
+            display_error(_("Please select a FrontAccounting bank account for detected account") . ': ' . htmlspecialchars($decision['detected']));
+            continue;
+        }
+        if (!isset($accountById[$decision['selected']])) {
+            display_error(_("Invalid bank account selection for detected account") . ': ' . htmlspecialchars($decision['detected']));
+            continue;
+        }
+
+        $detectedToAccountNumber[$decision['detected']] = $accountById[$decision['selected']]['number'];
+
+        if ($decision['remember']) {
+            $remembered[$decision['detected']] = $decision['selected'];
+        }
+    }
+
+    if ($detectedToAccountNumber === []) {
+        echo "</pre></td>";
+        end_row();
+        end_table(1);
+        return;
+    }
+
+    $resolution = new \Ksfraser\FaBankImport\Service\AccountResolutionService(
+        new \Ksfraser\FaBankImport\Service\StatementAccountMappingService(),
+        new \Ksfraser\FaBankImport\Repository\FaBankAccountDirectory()
+    );
+    $multistatements = $resolution->applyResolution($multistatements, $detectedToAccountNumber);
+
+    $repo = new \Ksfraser\FaBankImport\Repository\DatabaseConfigRepository();
+    foreach ($remembered as $detected => $selectedId) {
+        $key = \Ksfraser\FaBankImport\Service\DetectedAccountAssociationKey::forDetectedAccount($detected);
+        $username = null;
+        $currentUser = isset($_SESSION['wa_current_user']) ? $_SESSION['wa_current_user'] : null;
+        if (is_object($currentUser) && property_exists($currentUser, 'name')) {
+            $username = $currentUser->name;
+        } elseif (is_array($currentUser) && isset($currentUser['name'])) {
+            $username = $currentUser['name'];
+        }
+        $repo->set($key, (string) $selectedId, $username, 'Associate detected account to FA bank account');
+    }
+
+    echo "Resolved detected accounts successfully.\n";
+    echo "</pre></td>";
+    end_row();
+    start_row();
+    echo '<td>';
+    submit_center_first('goback', 'Go back');
+    submit_center_last('import', 'Import');
+    echo '</td>';
+    end_row();
+    end_table(1);
+
+    flatten_statements_into_session($multistatements);
+    unset($_SESSION[\Ksfraser\FaBankImport\Views\AccountResolutionView::SESSION_KEY]);
+}
+
+/**
+ * Handle the Cancel button of the resolution screen.
+ *
+ * @return void
+ * @BABOK FR-IMP-006, FR-008 | BR-IMP-004 | UAT-IMP-005
+ */
+function cancel_account_resolution(): void
+{
+    unset($_SESSION[\Ksfraser\FaBankImport\Views\AccountResolutionView::SESSION_KEY]);
 }
 
 
@@ -322,7 +606,7 @@ if (get_post('_parser_update')) {
 
 start_form(true);
 
-if (empty($_POST['upload']) && empty($_POST['import'])) {
+if (empty($_POST['upload']) && empty($_POST['import']) && empty($_POST['resolve_accounts']) && empty($_POST['cancel_account_resolution'])) {
     do_upload_form();
 }
 
@@ -335,6 +619,17 @@ if (@$_POST['upload'] && ($_FILES['files']['error'][0] == 0)) {
 //if import is hit, perform the import
 if (@$_POST['import']) {
     import_statements();
+}
+
+//if the resolution Proceed button is hit, apply the chosen mappings
+if (@$_POST['resolve_accounts']) {
+    resolve_account_mappings();
+}
+
+//if the resolution Cancel button is hit, drop the pending resolution
+if (@$_POST['cancel_account_resolution']) {
+    cancel_account_resolution();
+    do_upload_form();
 }
 
 

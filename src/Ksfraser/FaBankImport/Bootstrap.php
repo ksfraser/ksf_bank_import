@@ -6,11 +6,18 @@ use Ksfraser\FaBankImport\Config\Config;
 use Ksfraser\FaBankImport\Events\TransactionProcessedEvent;
 use Ksfraser\FaBankImport\Services\TransactionLogger;
 
+/**
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+
+ */
 class Bootstrap
 {
     private $container;
     private $config;
 
+    /** * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+*/
     public function __construct()
     {
         $this->container = Container::getInstance();
@@ -18,6 +25,9 @@ class Bootstrap
         $this->setupEventListeners();
     }
 
+    /** * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+*/
     private function setupEventListeners(): void
     {
         $eventDispatcher = $this->container->getEventDispatcher();
@@ -30,6 +40,9 @@ class Bootstrap
         );
     }
 
+    /** * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+*/
     public function run(): void
     {
         // Initialize error handling
@@ -42,6 +55,9 @@ class Bootstrap
         $this->setupLogging();
     }
 
+    /** * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+*/
     private function setupErrorHandling(): void
     {
         error_reporting(E_ALL);
@@ -50,6 +66,9 @@ class Bootstrap
         });
     }
 
+    /** * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+*/
     private function verifyDatabaseConnection(): void
     {
         try {
@@ -60,11 +79,14 @@ class Bootstrap
                 $this->config->get('db.user'),
                 $this->config->get('db.pass')
             );
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             throw new \RuntimeException('Database connection failed: ' . $e->getMessage());
         }
     }
 
+    /** * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+ * @BABOK FR-LOG-002, FR-LOG-003 | BR-LOG-001 | UAT-LOG-001
+*/
     private function setupLogging(): void
     {
         $logPath = $this->config->get('logging.path');

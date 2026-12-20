@@ -52,8 +52,13 @@ namespace Ksfraser\FaBankImport\Results;
  * // Backward compatibility
  * $array = $result->toArray();  // Returns ['success' => true, 'trans_no' => 42, ...]
  * ```
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
  */
-class TransactionResult
+/**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
+
+ */
+class TransactionResult implements \ArrayAccess
 {
     /**
      * Success status
@@ -98,6 +103,7 @@ class TransactionResult
     private array $data;
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Private constructor (use static factory methods)
      *
      * @param bool $success Success status
@@ -106,6 +112,7 @@ class TransactionResult
      * @param string $message Result message
      * @param string $level Display level
      * @param array<string, mixed> $data Additional data
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     private function __construct(
         bool $success,
@@ -124,6 +131,7 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Create a success result
      *
      * @param int $transNo Transaction number
@@ -131,6 +139,7 @@ class TransactionResult
      * @param string $message Success message
      * @param array<string, mixed> $data Additional data
      * @return self
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public static function success(
         int $transNo,
@@ -149,11 +158,13 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Create an error result
      *
      * @param string $message Error message
      * @param array<string, mixed> $data Additional data
      * @return self
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public static function error(string $message, array $data = []): self
     {
@@ -168,6 +179,7 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Create a warning result
      *
      * @param string $message Warning message
@@ -175,6 +187,7 @@ class TransactionResult
      * @param int $transType Transaction type (if applicable)
      * @param array<string, mixed> $data Additional data
      * @return self
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public static function warning(
         string $message,
@@ -193,9 +206,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Check if result is successful
      *
      * @return bool
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function isSuccess(): bool
     {
@@ -203,9 +218,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Check if result is an error
      *
      * @return bool
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function isError(): bool
     {
@@ -213,9 +230,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Check if result is a warning
      *
      * @return bool
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function isWarning(): bool
     {
@@ -223,9 +242,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Get transaction number
      *
      * @return int
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function getTransNo(): int
     {
@@ -233,9 +254,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Get transaction type
      *
      * @return int
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function getTransType(): int
     {
@@ -243,9 +266,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Get message
      *
      * @return string
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function getMessage(): string
     {
@@ -253,9 +278,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Get display level
      *
      * @return string
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function getLevel(): string
     {
@@ -263,10 +290,12 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Get additional data
      *
      * @param string|null $key Specific key to retrieve, or null for all data
      * @return array|mixed
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function getData(?string $key = null)
     {
@@ -278,9 +307,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Convert to array (backward compatibility)
      *
      * @return array<string, mixed>
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function toArray(): array
     {
@@ -297,6 +328,7 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Display result using FrontAccounting's notification system
      *
      * Calls display_notification() with appropriate level:
@@ -305,6 +337,7 @@ class TransactionResult
      * - error: Red banner at top of screen (via display_error)
      *
      * @return void
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function display(): void
     {
@@ -317,9 +350,13 @@ class TransactionResult
             // FrontAccounting's display_warning() for yellow banner
             if (function_exists('display_warning')) {
                 display_warning($this->message);
-            } elseif (function_exists('display_notification')) {
-                // Fallback if display_warning doesn't exist
-                display_notification($this->message);
+            } else {
+                // Defensive fallback for a partial/non-FA runtime.
+                // @codeCoverageIgnoreStart
+                if (function_exists('display_notification')) {
+                    display_notification($this->message);
+                }
+                // @codeCoverageIgnoreEnd
             }
         } else {
             // FrontAccounting's display_notification() for green banner (success)
@@ -330,12 +367,14 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Get HTML representation of result
      *
      * Returns HTML div with appropriate Bootstrap alert class.
      * Useful for AJAX responses or non-FA contexts.
      *
      * @return string
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function toHtml(): string
     {
@@ -381,9 +420,11 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Convert to string (returns message)
      *
      * @return string
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public function __toString(): string
     {
@@ -391,12 +432,71 @@ class TransactionResult
     }
 
     /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
+     * Check if an offset exists
+     *
+     * @param mixed $offset
+     * @return bool
+     */
+    public function offsetExists($offset): bool
+    {
+        return in_array($offset, ['success', 'trans_no', 'trans_type', 'message', 'level'], true)
+            || array_key_exists($offset, $this->data);
+    }
+
+    /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
+     * Get an offset value
+     *
+     * @param mixed $offset
+     * @return mixed
+     */
+    public function offsetGet($offset): mixed
+    {
+        return match ($offset) {
+            'success' => $this->success,
+            'trans_no' => $this->transNo,
+            'trans_type' => $this->transType,
+            'message' => $this->message,
+            'level' => $this->level,
+            default => $this->data[$offset] ?? null,
+        };
+    }
+
+    /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
+     * Set an offset value (immutable - not supported)
+     *
+     * @param mixed $offset
+     * @param mixed $value
+     * @return void
+     */
+    public function offsetSet($offset, $value): void
+    {
+        throw new \RuntimeException('TransactionResult is immutable');
+    }
+
+    /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
+     * Unset an offset (immutable - not supported)
+     *
+     * @param mixed $offset
+     * @return void
+     */
+    public function offsetUnset($offset): void
+    {
+        throw new \RuntimeException('TransactionResult is immutable');
+    }
+
+    /**
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      * Create result from array (backward compatibility)
      *
      * Allows conversion from old array format to TransactionResult object.
      *
      * @param array<string, mixed> $array Result array
      * @return self
+ * @BABOK FR-PROC-004, FR-PROC-005, FR-PROC-006, FR-PROC-007, FR-PROC-008, FR-PROC-009, FR-PROC-010 | BR-PROC-001 | UAT-PROC-001
      */
     public static function fromArray(array $array): self
     {

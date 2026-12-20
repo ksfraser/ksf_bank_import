@@ -39,20 +39,26 @@ use RuntimeException;
  *     'postData' => $_POST
  * ]);
  * ```
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
+ */
+/**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
+
  */
 class SimpleContainer
 {
     /**
-     * @var array<string, mixed> Registered bindings
+     * @var array Registered bindings
      */
-    private array $bindings = [];
+    private $bindings = [];
 
     /**
-     * @var array<string, object> Singleton instances
+     * @var array Singleton instances
      */
-    private array $instances = [];
+    private $instances = [];
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Bind a class/interface to an implementation
      *
      * @param string $abstract Class name or interface name
@@ -60,6 +66,7 @@ class SimpleContainer
      * @param bool $singleton Whether to treat as singleton
      *
      * @return void
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function bind(string $abstract, $concrete, bool $singleton = true): void
     {
@@ -70,12 +77,14 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Register a singleton instance
      *
      * @param string $abstract Class name or interface name
      * @param object $instance Singleton instance
      *
      * @return void
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function instance(string $abstract, object $instance): void
     {
@@ -83,6 +92,7 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Make an instance of a class with dependency injection
      *
      * @param string $abstract Class name to instantiate
@@ -92,6 +102,7 @@ class SimpleContainer
      *
      * @throws InvalidArgumentException If class doesn't exist
      * @throws RuntimeException If dependency cannot be resolved
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function make(string $abstract, array $parameters = []): object
     {
@@ -134,10 +145,12 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Get concrete implementation for an abstract
      *
      * @param string $abstract Abstract class/interface name
      * @return mixed Concrete implementation
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     private function getConcrete(string $abstract)
     {
@@ -149,10 +162,12 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Check if binding is registered as singleton
      *
      * @param string $abstract Abstract class/interface name
      * @return bool
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     private function isSingleton(string $abstract): bool
     {
@@ -164,6 +179,7 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Build a class instance with constructor injection
      *
      * @param string $class Class name to build
@@ -173,6 +189,7 @@ class SimpleContainer
      *
      * @throws InvalidArgumentException If class doesn't exist
      * @throws RuntimeException If dependency cannot be resolved
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     private function build(string $class, array $parameters = []): object
     {
@@ -202,6 +219,7 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Resolve constructor parameters
      *
      * @param ReflectionParameter[] $parameters Constructor parameters
@@ -210,6 +228,7 @@ class SimpleContainer
      * @return array Resolved dependencies
      *
      * @throws RuntimeException If dependency cannot be resolved
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     private function resolveDependencies(array $parameters, array $overrides = []): array
     {
@@ -259,7 +278,7 @@ class SimpleContainer
             
             try {
                 $dependencies[] = $this->make($className);
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 if ($parameter->isOptional()) {
                     $dependencies[] = null;
                 } else {
@@ -276,10 +295,12 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Check if binding exists
      *
      * @param string $abstract Abstract class/interface name
      * @return bool
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function has(string $abstract): bool
     {
@@ -287,9 +308,11 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Get all registered bindings
      *
      * @return array<string, mixed>
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function getBindings(): array
     {
@@ -297,9 +320,11 @@ class SimpleContainer
     }
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Flush all bindings and instances (for testing)
      *
      * @return void
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function flush(): void
     {

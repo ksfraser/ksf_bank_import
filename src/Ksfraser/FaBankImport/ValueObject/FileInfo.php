@@ -1,8 +1,12 @@
 <?php
+// @BABOK RTM: FR-008 / DR-001 (domain layer)
+/** @BABOK RTM: FR-008 / DR-001*/
 
 namespace Ksfraser\FaBankImport\ValueObject;
 
 /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
+
  * File Information Value Object
  * 
  * Immutable object representing uploaded file information
@@ -10,19 +14,17 @@ namespace Ksfraser\FaBankImport\ValueObject;
  * 
  * @author Kevin Fraser
  * @since 2.0.0
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
  */
 class FileInfo
 {
-    private  $originalFilename;
-    //private string $originalFilename;
-    private  $tmpPath;
-    //private string $tmpPath;
-    private $size;
-    //private int $size;
-    private  $mimeType;
-    //private string $mimeType;
+    private string $originalFilename;
+    private string $tmpPath;
+    private int $size;
+    private string $mimeType;
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Constructor
      * 
      * @param string $originalFilename Original filename from upload
@@ -31,6 +33,7 @@ class FileInfo
      * @param string $mimeType MIME type
      * 
      * @throws \InvalidArgumentException If validation fails
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function __construct(string $originalFilename, string $tmpPath, int $size, string $mimeType)
     {
@@ -44,6 +47,7 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Create from $_FILES array entry
      * 
      * @param array $fileData $_FILES array entry
@@ -56,6 +60,7 @@ class FileInfo
      * ```php
      * $fileInfo = FileInfo::fromUpload($_FILES['file']);
      * ```
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public static function fromUpload(array $fileData): self
     {
@@ -76,10 +81,12 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Get human-readable upload error message
      * 
      * @param int $errorCode PHP upload error code
      * @return string Error message
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     private static function getUploadErrorMessage(int $errorCode): string
     {
@@ -103,9 +110,11 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Get original filename
      * 
      * @return string
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function getOriginalFilename(): string
     {
@@ -113,9 +122,11 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Get temporary file path
      * 
      * @return string
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function getTmpPath(): string
     {
@@ -123,9 +134,11 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Get file size in bytes
      * 
      * @return int
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function getSize(): int
     {
@@ -133,9 +146,11 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Get MIME type
      * 
      * @return string
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function getMimeType(): string
     {
@@ -143,9 +158,11 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Get file extension
      * 
      * @return string
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function getExtension(): string
     {
@@ -153,9 +170,11 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Get base filename without extension
      * 
      * @return string
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function getBasename(): string
     {
@@ -163,10 +182,12 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Calculate MD5 hash of file
      * 
      * @return string MD5 hash
      * @throws \RuntimeException If file cannot be read
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     public function getMd5Hash(): string
     {
@@ -179,10 +200,12 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Validate filename
      * 
      * @param string $filename
      * @throws \InvalidArgumentException
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     private function validateFilename(string $filename): void
     {
@@ -196,10 +219,12 @@ class FileInfo
     }
     
     /**
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      * Validate file size
      * 
      * @param int $size
      * @throws \InvalidArgumentException
+ * @BABOK FR-IMP-001, FR-IMP-003 | BR-IMP-001 | UAT-IMP-001
      */
     private function validateSize(int $size): void
     {

@@ -76,18 +76,18 @@ use Ksfraser\Views\CommentSubmitView;
 require_once( __DIR__ . '/src/Ksfraser/Views/PartnerTypeSelectorView.php' );
 use Ksfraser\Views\PartnerTypeSelectorView;
 
-require_once( __DIR__ . '/src/Ksfraser/HTML/Composites/HTML_ROW.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlString.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlOB.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlRaw.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlTable.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlTd.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlTableRow.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/HtmlElement.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/HtmlAttribute.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlLink.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlA.php' );
-require_once( __DIR__ . '/src/Ksfraser/HTML/HtmlFragment.php' );
+if (!class_exists('Ksfraser\HTML\Composites\HTML_ROW')) require_once( __DIR__ . '/src/Ksfraser/HTML/Composites/HTML_ROW.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlString')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlString.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlOB')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlOB.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlRaw')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlRaw.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlTable')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlTable.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlTd')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlTd.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlTableRow')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlTableRow.php' );
+if (!class_exists('Ksfraser\HTML\HtmlElement')) require_once( __DIR__ . '/src/Ksfraser/HTML/HtmlElement.php' );
+if (!class_exists('Ksfraser\HTML\HtmlAttribute')) require_once( __DIR__ . '/src/Ksfraser/HTML/HtmlAttribute.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlLink')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlLink.php' );
+if (!class_exists('Ksfraser\HTML\Elements\HtmlA')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlA.php' );
+if (!class_exists('Ksfraser\HTML\HtmlFragment')) require_once( __DIR__ . '/src/Ksfraser/HTML/HtmlFragment.php' );
 use Ksfraser\HTML\Composites\HTML_ROW;
 use Ksfraser\HTML\Elements\HtmlString;
 use Ksfraser\HTML\Elements\{HtmlOB, HtmlRaw, HtmlTable, HtmlTd, HtmlTableRow, HtmlLink, HtmlA};
@@ -95,7 +95,7 @@ use Ksfraser\HTML\{HtmlElement, HtmlAttribute, HtmlFragment};
 
 
 
-require_once( __DIR__ . '/src/Ksfraser/HTML/Composites/HTML_ROW_LABEL.php' );
+if (!class_exists('Ksfraser\HTML\Composites\HTML_ROW_LABEL')) require_once( __DIR__ . '/src/Ksfraser/HTML/Composites/HTML_ROW_LABEL.php' );
 use Ksfraser\HTML\Composites\HTML_ROW_LABEL;
 
 require_once( __DIR__ . '/src/Ksfraser/PartnerFormData.php' );
@@ -103,10 +103,10 @@ require_once( __DIR__ . '/src/Ksfraser/FormFieldNameGenerator.php' );
 use Ksfraser\PartnerFormData;
 
 // Models
-require_once( __DIR__ . '/src/Ksfraser/FaBankImport/models/BankAccountByNumber.php' );
+require_once( __DIR__ . '/src/Ksfraser/FaBankImport/Models/BankAccountByNumber.php' );
 use Ksfraser\FaBankImport\models\BankAccountByNumber;
 
-require_once( __DIR__ . '/src/Ksfraser/FaBankImport/models/MatchingJEs.php' );
+require_once( __DIR__ . '/src/Ksfraser/FaBankImport/Models/MatchingJEs.php' );
 use Ksfraser\FaBankImport\models\MatchingJEs;
 
 require_once( $viewsDir . '/LineitemDisplayLeft.php' );
@@ -174,7 +174,9 @@ class bi_lineitem extends generic_fa_interface_model
 	protected $partnerId;	//!<int
 	protected $partnerDetailId;	//!<int		//Used for Customer Branch
 	protected $oplabel;
-	protected $matching_trans;	//!<array was arr_arr
+	protected $matching_trans = array();	//!<array was arr_arr
+	protected $paired_transactions = array();	//!<array Bank transfer pair candidates found by findPaired()
+	protected $paired_checked = false;	//!<bool findPaired() has been run
 	protected $days_spread;
 	protected $transactionCode;     //| varchar(32)  | YES  |     | NULL    |		|
 	protected $transactionCodeDesc; //| varchar(32)  | YES  |     | NULL    |		|
@@ -308,8 +310,16 @@ class bi_lineitem extends generic_fa_interface_model
 		$fragment = new HtmlFragment();
 		$fragment->addChild($leftTd);
 		$fragment->addChild($rightTd);
-		
+
 		$tr = new HtmlTableRow($fragment);
+
+		// Highlight both sides of a detected bank transfer pair (FR-PROC-012)
+		if( $this->isPaired() )
+		{
+			$tr->addAttribute(new HtmlAttribute('class', 'bi_paired_row'));
+			$tr->addAttribute(new HtmlAttribute('style', 'background-color: #fff3cd;'));
+			$tr->addAttribute(new HtmlAttribute('title', _("Bank transfer pair")));
+		}
 		
 		// Recursively renders: <tr><td>LEFT</td><td>RIGHT</td></tr>
 		return $tr->getHtml();
@@ -540,37 +550,103 @@ class bi_lineitem extends generic_fa_interface_model
 	/**//**************************************************************
 	* Display our paired transaction
 	*
+	* Shows the counterpart row details (account, date, DC, amount) for
+	* the first detected pair.  Called from getLeftTd()'s content when
+	* ->isPaired() is true.
+	*
 	*******************************************************************/
 	function displayPaired()
 	{
+		$paired = $this->getPairedTransactions();
+		if( empty( $paired ) )
+		{
+			return;
+		}
+		$trans = $paired[0];
+		$info = sprintf(
+			"#%s %s %s %s (%.2f) - %s",
+			isset( $trans['id'] ) ? $trans['id'] : '?',
+			isset( $trans['transactionDC'] ) ? $trans['transactionDC'] : '?',
+			isset( $trans['valueTimestamp'] ) ? $trans['valueTimestamp'] : '?',
+			isset( $trans['our_account'] ) ? $trans['our_account'] : '?',
+			isset( $trans['transactionAmount'] ) ? (float)$trans['transactionAmount'] : 0.0,
+			isset( $trans['transactionTitle'] ) ? $trans['transactionTitle'] : ''
+		);
+		$labelRow = new \Ksfraser\HTML\Composites\HtmlLabelRow(
+			new \Ksfraser\HTML\Elements\HtmlString(_("Paired transaction:")),
+			new \Ksfraser\HTML\Elements\HtmlString($info)
+		);
+		$labelRow->toHtml();
 	}
 	/**//***************************************************************
 	* Find paired transactions i.e. bank transfers from one account to another
 	* such as Savings <> HISA or CC payments
 	*
-	*	Because of the extra processing time, this function needs to be run
-	*	as a maintenance activity rather than as a real time search.
+	*	A pair is: same absolute amount, opposing DC (debit/credit),
+	*	different bank account, still unprocessed (status 0), within the
+	*	+2 day intra-bank transfer window.
 	*
+	*	Since we are only doing a +2 days and not -2, we only find the
+	*	FIRST of a paired set of transactions when called on the first
+	*	side.  The second side of the pair has no future partner.
+	*
+	*	Sets ->paired_transactions / ->paired_checked so ->isPaired()
+	*	doesn't have to re-query.
+	*
+	*	@returns array of paired transaction rows (empty if none found)
 	*********************************************************************/
 	function findPaired()
 	{
+		// Pair detection runs at display time inside FA. Outside FA (unit tests)
+		// the FA date/db helpers are absent, so degrade to "no pairs" rather
+		// than fatal on the missing FA functions.
+		if( ! function_exists( 'date2sql' ) || ! function_exists( 'add_days' ) )
+		{
+			return array();
+		}
 		require_once( 'class.bi_transactions.php' );
 		$bi_t = new bi_transactions_model();
-		//Since we are only doing a +2 days and not -2, we should only find the first of a paired set of transactions
-		$trzs = $bi_t->get_transactions( 0, $this->valueTimestamp, add_days( $this->valueTimestamp, 2 ), $this->amount, null );	//This will be matching dollar amounts within 2 days.  
-		$count = 0;
-		foreach( $trzs as $trans )
+		//Only status 0 (unprocessed) transactions within the +2 day window.  The amount filter
+		//parameter of get_transactions is not applied in SQL (legacy parity), so match amounts in PHP.
+		$result = $bi_t->get_transactions( 0, $this->valueTimestamp, add_days( $this->valueTimestamp, 2 ), $this->amount, null );	//Matching dollar amounts within 2 days.
+		$paired = array();
+		$transactions = ( $result instanceof \Ksfraser\FaBankImport\Results\PaginatedTransactionResult )
+			? $result->transactions
+			: $result;
+		foreach( $transactions as $trz_code => $trz_data )
 		{
-			if( ! strcmp( trim( $trans['our_account'] ) , trim( $this->our_account ) ) )
+			if( ! is_array( $trz_data ) )
 			{
-				continue;	//Can't match within same bank account
-			} 
-			if( ! strcmp( trim( $trans['transactionDC'] ) , trim( $this->transactionDC ) ) )
+				continue;
+			}
+			foreach( $trz_data as $trans )
 			{
-				continue;	//Paired transactions will have opposing DC values.
-			} 
-			
+				if( isset( $trans['id'] ) && isset( $this->id ) && (int)$trans['id'] === (int)$this->id )
+				{
+					continue;	//Don't pair with ourselves
+				}
+				if( ! isset( $trans['our_account'] ) || strcmp( trim( $trans['our_account'] ) , trim( $this->our_account ) ) === 0 )
+				{
+					continue;	//Can't match within same bank account
+				}
+				if( ! isset( $trans['transactionDC'] ) || strcmp( trim( $trans['transactionDC'] ) , trim( $this->transactionDC ) ) === 0 )
+				{
+					continue;	//Paired transactions will have opposing DC values.
+				}
+				if( ! isset( $trans['transactionAmount'] ) || abs( abs( (float)$trans['transactionAmount'] ) - abs( (float)$this->amount ) ) > 0.005 )
+				{
+					continue;	//Amounts must match (same absolute value, within rounding)
+				}
+				if( isset( $trans['status'] ) && (int)$trans['status'] !== 0 )
+				{
+					continue;	//The paired transaction should also still be unprocessed
+				}
+				$paired[] = $trans;
+			}
 		}
+		$this->paired_transactions = $paired;
+		$this->paired_checked = true;
+		return $paired;
 	}
 	/**//***************************************************************
 	* Check if the transaction has a pair.
@@ -583,7 +659,25 @@ class bi_lineitem extends generic_fa_interface_model
 	*********************************************************************/
 	function isPaired()
 	{
-		return false;
+		if( ! isset( $this->paired_checked ) || ! $this->paired_checked )
+		{
+			$this->findPaired();
+		}
+		return ! empty( $this->paired_transactions );
+	}
+	/**//***************************************************************
+	* Get the transaction rows paired with this one (bank transfer pair).
+	* Runs ->findPaired() first if it hasn't been run yet.
+	*
+	* @returns array of paired transaction rows
+	*********************************************************************/
+	function getPairedTransactions()
+	{
+		if( ! isset( $this->paired_checked ) || ! $this->paired_checked )
+		{
+			$this->findPaired();
+		}
+		return $this->paired_transactions;
 	}
 	/**//***************************************************************
 	* Find any transactions that alraedy exist that look like this one
@@ -622,6 +716,17 @@ class bi_lineitem extends generic_fa_interface_model
 	public function setMatchingTransactionsFinder( \Ksfraser\FaBankImport\Models\MatchingTransactionsFinderInterface $finder ): self
 	{
 		$this->matching_transactions_finder = $finder;
+		return $this;
+	}
+	/**
+	 * Set the matching transaction rows directly (test seam / pre-computed matches).
+	 *
+	 * @param array $matches Array of match rows (each with 'score', 'type', 'type_no', 'is_invoice' keys).
+	 * @return self Fluent interface.
+	 */
+	public function setMatchingTrans( array $matches ): self
+	{
+		$this->matching_trans = $matches;
 		return $this;
 	}
 	/**//******************************************************************
@@ -958,13 +1063,13 @@ class bi_lineitem extends generic_fa_interface_model
 	function displayMatchedPartnerType()
 	{
 		require_once(__DIR__ . '/src/Ksfraser/FrontAccounting/TransactionTypes/TransactionTypesRegistry.php');
-		require_once(__DIR__ . '/src/Ksfraser/HTML/Elements/HtmlHidden.php');
-		require_once(__DIR__ . '/src/Ksfraser/HTML/Composites/HtmlLabelRow.php');
-		require_once(__DIR__ . '/src/Ksfraser/HTML/Elements/HtmlString.php');
-		require_once(__DIR__ . '/src/Ksfraser/HTML/Elements/HtmlSelect.php');
-		require_once(__DIR__ . '/src/Ksfraser/HTML/Elements/HtmlOption.php');
-		require_once(__DIR__ . '/src/Ksfraser/HTML/Elements/HtmlInput.php');
-		require_once(__DIR__ . '/src/Ksfraser/HTML/HtmlAttribute.php');
+		if (!class_exists('Ksfraser\HTML\Elements\HtmlHidden')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlHidden.php' );
+		if (!class_exists('Ksfraser\HTML\Composites\HtmlLabelRow')) require_once( __DIR__ . '/src/Ksfraser/HTML/Composites/HtmlLabelRow.php' );
+		if (!class_exists('Ksfraser\HTML\Elements\HtmlString')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlString.php' );
+		if (!class_exists('Ksfraser\HTML\Elements\HtmlSelect')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlSelect.php' );
+		if (!class_exists('Ksfraser\HTML\Elements\HtmlOption')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlOption.php' );
+		if (!class_exists('Ksfraser\HTML\Elements\HtmlInput')) require_once( __DIR__ . '/src/Ksfraser/HTML/Elements/HtmlInput.php' );
+		if (!class_exists('Ksfraser\HTML\HtmlAttribute')) require_once( __DIR__ . '/src/Ksfraser/HTML/HtmlAttribute.php' );
 		
 		// Hidden field for partnerId
 		$hidden = new \Ksfraser\HTML\Elements\HtmlHidden("partnerId_$this->id", 'manual');
@@ -1130,12 +1235,28 @@ class bi_lineitem extends generic_fa_interface_model
 					$cids = array();
 				}
 				$cids = implode(',', $cids);
-				
+
 				// Use HtmlHidden instead of hidden() function
 				$hiddenInput = new \Ksfraser\HTML\Elements\HtmlHidden("cids[$this->id]", $cids);
 				$hiddenInput->toHtml();
-				
+
 				$this->displayMatchingTransArr();
+
+				// Paired bank transfer: offer one-shot "Process Both Sides"
+				// instead of creating the BT then running a Match (FR-PROC-012)
+				if( $this->isPaired() )
+				{
+					$pairedInfo = new \Ksfraser\HTML\Elements\HtmlString(
+						_("Bank transfer pair detected. Processing will record both sides of the transfer.")
+					);
+					$pairedLabelRow = new \Ksfraser\HTML\Composites\HtmlLabelRow(
+						new \Ksfraser\HTML\Elements\HtmlString(_("Paired Transfer:")),
+						$pairedInfo
+					);
+					$pairedLabelRow->toHtml();
+
+					(new \Ksfraser\FaBankImport\Views\ProcessBothSidesButtonRow((int)$this->id))->toHtml();
+				}
 			}
 		}))->getHtml();
 		
@@ -1287,6 +1408,16 @@ class bi_lineitem extends generic_fa_interface_model
 	{
 		return $this->id;
 	}
+
+	/**
+	 * Get the current operation label (e.g. "MATCH", "Payment")
+	 *
+	 * @return string|null Current label, null when not set
+	 */
+	public function getOplabel(): ?string
+	{
+		return $this->oplabel;
+	}
 	
 	/**
 	 * Get memo field
@@ -1317,6 +1448,141 @@ class bi_lineitem extends generic_fa_interface_model
 	{
 		return $this->matching_trans ?? [];
 	}
+
+	/**
+	 * Get the transaction type label (Credit/Debit/Bank Transfer)
+	 *
+	 * @return string Type label
+	 */
+	public function getTransactionTypeLabel(): string
+	{
+		return $this->transactionTypeLabel ?? '';
+	}
+
+	/**
+	 * Get the debit/credit indicator ('C' credit, 'D' debit)
+	 *
+	 * @return string Transaction DC indicator
+	 */
+	public function getTransactionDC(): string
+	{
+		return $this->transactionDC ?? '';
+	}
+
+
+	/**
+	 * Get the value timestamp
+	 *
+	 * @return string Value timestamp
+	 */
+	public function getValueTimestamp(): string
+	{
+		return $this->valueTimestamp ?? '';
+	}
+
+	/**
+	 * Get the entry timestamp
+	 *
+	 * @return string Entry timestamp
+	 */
+	public function getEntryTimestamp(): string
+	{
+		return $this->entryTimestamp ?? '';
+	}
+
+	/**
+	 * Get the currency
+	 *
+	 * @return string Currency code
+	 */
+	public function getCurrency(): string
+	{
+		return $this->currency ?? '';
+	}
+
+	/**
+	 * Get the transaction amount
+	 *
+	 * @return float|null Transaction amount
+	 */
+	public function getAmount()
+	{
+		return $this->amount;
+	}
+
+	/**
+	 * Get the charge amount
+	 *
+	 * @return float|null Charge amount
+	 */
+	public function getCharge()
+	{
+		return $this->charge;
+	}
+
+	/**
+	 * Get the other (partner) bank account number
+	 *
+	 * @return string Other bank account
+	 */
+	public function getOtherBankAccount(): string
+	{
+		return $this->otherBankaccount ?? '';
+	}
+
+	/**
+	 * Get the other (partner) bank account name
+	 *
+	 * @return string Other bank account name
+	 */
+	public function getOtherBankAccountName(): string
+	{
+		return $this->otherBankaccountName ?? '';
+	}
+
+	/**
+	 * Get our bank account number
+	 *
+	 * @return string Our account
+	 */
+	public function getOurAccount(): string
+	{
+		return $this->our_account ?? '';
+	}
+
+	/**
+	 * Get our bank account details array (populated by getBankAccountDetails()).
+	 *
+	 * @return array Details with account_code, bank_account_name, bank_name keys
+	 */
+	public function getOurBankDetails(): array
+	{
+		$this->getBankAccountDetails();
+		return $this->ourBankDetails ?? [];
+	}
+
+	/**
+	 * Get our bank account name
+	 *
+	 * @return string Bank account name
+	 */
+	public function getOurBankAccountName(): string
+	{
+		$this->getBankAccountDetails();
+		return $this->ourBankDetails['bank_account_name'] ?? '';
+	}
+
+	/**
+	 * Get our bank account code
+	 *
+	 * @return string Account code
+	 */
+	public function getOurBankAccountCode(): string
+	{
+		$this->getBankAccountDetails();
+		return $this->ourBankDetails['account_code'] ?? '';
+	}
+
 	
 	/**
 	 * Get form data handler

@@ -8,6 +8,8 @@ namespace Ksfraser\FaBankImport\Service;
  * DetectedAccountAssociationKey
  *
  * Generates safe, bounded-length config keys for persisting associations.
+
+ * @BABOK FR-005, FR-006 | BR-ACCT-003 | UAT-ACCT-003
  */
 final class DetectedAccountAssociationKey
 {
@@ -19,6 +21,8 @@ final class DetectedAccountAssociationKey
      * - Bounded length (<= 100 chars, matching bi_config.config_key)
      * - Human-readable prefix + sanitized fragment
      * - Low collision risk via hash suffix
+
+ * @BABOK FR-005, FR-006 | BR-ACCT-003 | UAT-ACCT-003
      */
     public static function forDetectedAccount(string $detectedAccount): string
     {
@@ -39,10 +43,6 @@ final class DetectedAccountAssociationKey
         $prefix = 'acct_assoc.';
         $suffix = '.' . $hash;
         $maxSanitizedLen = 100 - strlen($prefix) - strlen($suffix);
-        if ($maxSanitizedLen < 1) {
-            // Defensive; should never happen with current constants.
-            $maxSanitizedLen = 1;
-        }
 
         if (strlen($sanitized) > $maxSanitizedLen) {
             $sanitized = substr($sanitized, 0, $maxSanitizedLen);

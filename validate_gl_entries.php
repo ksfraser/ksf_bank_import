@@ -22,7 +22,7 @@ include_once($path_to_root . "/gl/includes/db/gl_db_trans.inc");
 require_once __DIR__ . '/includes/logging.inc';
 require_once __DIR__ . '/includes/module_menu.inc';
 
-$validatorFile = __DIR__ . '/src/Ksfraser/FaBankImport/services/TransactionGLValidator.php';
+$validatorFile = __DIR__ . '/src/Ksfraser/FaBankImport/Services/TransactionGLValidator.php';
 if (!is_file($validatorFile)) {
     page(_($help_context = "Validate Bank Import GL Entries"), false, false, "", "");
     bank_import_render_module_menu(__DIR__);

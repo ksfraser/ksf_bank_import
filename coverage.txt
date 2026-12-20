@@ -1,0 +1,18 @@
+
+
+Code Coverage Report:        
+  2026-12-06 19:12:17        
+                             
+ Summary:                    
+  Classes:  0.00% (0/325)    
+  Methods:  0.76% (16/2117)  
+  Lines:    1.29% (174/13465)
+
+Ksfraser\FaBankImport\Handlers\AbstractTransactionHandler
+  Methods:  45.45% ( 5/11)   Lines:  48.28% ( 14/ 29)
+Ksfraser\FaBankImport\Handlers\BankTransferTransactionHandler
+  Methods:  40.00% ( 2/ 5)   Lines:  95.59% (130/136)
+Ksfraser\FaBankImport\Results\TransactionResult
+  Methods:  38.10% ( 8/21)   Lines:  24.17% ( 29/120)
+Ksfraser\FaBankImport\Services\ReferenceNumberService
+  Methods:  33.33% ( 1/ 3)   Lines:  14.29% (  1/  7)

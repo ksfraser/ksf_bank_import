@@ -26,6 +26,11 @@ Upload and parse bank statement files and import them into staging tables, with 
   - skipping duplicates; and/or
   - forcing re-upload of selected duplicates.
 - The system shall support “force upload all” to bypass duplicate blocking for the entire submission.
+- Approved duplicates shall be copied to the main transactions table idempotently, with a posting audit entry.
+- Rejected and investigate duplicates shall be archived with their reason and acting user.
+- Posting retries shall use exponential backoff bounded by a maximum attempt count.
+- The system shall expose the posting workflow through the application CLI (`php app.php post`), constructing the orchestrator from the production composition root.
+- The system shall provide idempotent schema migrations for rejected-transaction archive, posting audit, and posting retry/status tracking, with indexed lookup paths.
 
 ### FR-IMP-005 — Parse to statements
 - The system shall parse each uploaded file into one or more statement objects.

@@ -29,10 +29,16 @@ use Ksfraser\FaBankImport\Results\TransactionResult;
  * $result = $dispatcher->dispatch('UnsetTrans', $_POST);
  * $result->display();
  * ```
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
+ */
+/**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
+
  */
 interface CommandDispatcherInterface
 {
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Register a command class for an action
      *
      * Maps an action name (e.g., 'UnsetTrans' from POST) to a command class.
@@ -44,10 +50,12 @@ interface CommandDispatcherInterface
      * @return void
      *
      * @throws \InvalidArgumentException If command class doesn't implement CommandInterface
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function register(string $actionName, string $commandClass): void;
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Dispatch a POST action to its command
      *
      * Finds the registered command for the action name, instantiates it
@@ -59,22 +67,27 @@ interface CommandDispatcherInterface
      * @return TransactionResult Result of command execution
      *
      * @throws \RuntimeException If command execution fails
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function dispatch(string $actionName, array $postData): TransactionResult;
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Check if a command is registered for an action
      *
      * @param string $actionName Action identifier to check
      *
      * @return bool True if command registered, false otherwise
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function hasCommand(string $actionName): bool;
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Get all registered action names
      *
      * @return string[] Array of registered action names
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function getRegisteredActions(): array;
 }

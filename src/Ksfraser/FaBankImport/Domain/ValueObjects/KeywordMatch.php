@@ -5,6 +5,8 @@ namespace Ksfraser\FaBankImport\Domain\ValueObjects;
 use InvalidArgumentException;
 
 /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+
  * Value Object representing a keyword match result
  *
  * Contains all information about a partner matched via keyword search,
@@ -13,6 +15,7 @@ use InvalidArgumentException;
  * @package Ksfraser\FaBankImport\Domain\ValueObjects
  * @author  Kevin Fraser
  * @version 1.0.0
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
  */
 class KeywordMatch
 {
@@ -57,6 +60,7 @@ class KeywordMatch
     private MatchConfidence $confidence;
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Create a new KeywordMatch value object
      *
      * @param int             $partnerId       Partner ID
@@ -69,6 +73,7 @@ class KeywordMatch
      * @param MatchConfidence $confidence      Confidence calculation
      *
      * @throws InvalidArgumentException If any parameter is invalid
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function __construct(
         int $partnerId,
@@ -96,9 +101,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get partner ID
      *
      * @return int
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getPartnerId(): int
     {
@@ -106,9 +113,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get partner type
      *
      * @return int
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getPartnerType(): int
     {
@@ -116,9 +125,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get partner detail ID
      *
      * @return int
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getPartnerDetailId(): int
     {
@@ -126,9 +137,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get partner name
      *
      * @return string
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getPartnerName(): string
     {
@@ -136,9 +149,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get matched keywords
      *
      * @return array<Keyword>
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getMatchedKeywords(): array
     {
@@ -146,9 +161,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get number of matched keywords
      *
      * @return int
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getMatchedKeywordCount(): int
     {
@@ -156,9 +173,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get raw score (before clustering bonus)
      *
      * @return int
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getRawScore(): int
     {
@@ -166,9 +185,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get final score (with clustering bonus)
      *
      * @return float
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getFinalScore(): float
     {
@@ -176,9 +197,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get confidence object
      *
      * @return MatchConfidence
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getConfidence(): MatchConfidence
     {
@@ -186,9 +209,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get confidence percentage
      *
      * @return float
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getConfidencePercentage(): float
     {
@@ -196,11 +221,13 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if confidence meets threshold
      *
      * @param float $threshold Minimum confidence percentage
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function meetsConfidenceThreshold(float $threshold): bool
     {
@@ -208,9 +235,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get clustering bonus that was applied
      *
      * @return float
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getClusteringBonus(): float
     {
@@ -221,9 +250,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Convert to array representation
      *
      * @return array<string, mixed>
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function toArray(): array
     {
@@ -247,9 +278,11 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * String representation
      *
      * @return string
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function __toString(): string
     {
@@ -264,11 +297,13 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Validate partner ID
      *
      * @param int $partnerId
      *
      * @throws InvalidArgumentException
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function validatePartnerId(int $partnerId): void
     {
@@ -280,11 +315,13 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Validate partner name
      *
      * @param string $name
      *
      * @throws InvalidArgumentException
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function validatePartnerName(string $name): void
     {
@@ -294,11 +331,13 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Validate matched keywords array
      *
      * @param array<Keyword> $keywords
      *
      * @throws InvalidArgumentException
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function validateMatchedKeywords(array $keywords): void
     {
@@ -316,12 +355,14 @@ class KeywordMatch
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Validate scores
      *
      * @param int   $rawScore
      * @param float $finalScore
      *
      * @throws InvalidArgumentException
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function validateScores(int $rawScore, float $finalScore): void
     {

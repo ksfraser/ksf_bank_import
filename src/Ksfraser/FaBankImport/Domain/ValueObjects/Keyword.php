@@ -5,6 +5,8 @@ namespace Ksfraser\FaBankImport\Domain\ValueObjects;
 use InvalidArgumentException;
 
 /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+
  * Value Object representing a single keyword
  *
  * Encapsulates keyword text with validation rules for pattern matching.
@@ -12,6 +14,7 @@ use InvalidArgumentException;
  * @package Ksfraser\FaBankImport\Domain\ValueObjects
  * @author  Kevin Fraser
  * @version 1.0.0
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
  */
 class Keyword
 {
@@ -31,11 +34,13 @@ class Keyword
     private const MAX_LENGTH = 100;
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Create a new Keyword value object
      *
      * @param string $text The keyword text (will be normalized)
      *
      * @throws InvalidArgumentException If keyword is invalid
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function __construct(string $text)
     {
@@ -45,9 +50,11 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get keyword text
      *
      * @return string
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getText(): string
     {
@@ -55,9 +62,11 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Get keyword length
      *
      * @return int
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function getLength(): int
     {
@@ -65,9 +74,11 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if keyword is valid (meets length requirements)
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function isValid(): bool
     {
@@ -76,11 +87,13 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if this keyword contains another keyword
      *
      * @param Keyword $other
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function contains(Keyword $other): bool
     {
@@ -88,6 +101,7 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if this keyword equals another
      *
      * Case-insensitive comparison
@@ -95,6 +109,7 @@ class Keyword
      * @param Keyword $other
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function equals(Keyword $other): bool
     {
@@ -102,11 +117,13 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Check if keyword matches a stopword pattern
      *
      * @param array<string> $stopwords List of stopwords
      *
      * @return bool
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function isStopword(array $stopwords): bool
     {
@@ -119,9 +136,11 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * String representation
      *
      * @return string
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     public function __toString(): string
     {
@@ -129,6 +148,7 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Normalize keyword text
      *
      * - Trim whitespace
@@ -139,6 +159,7 @@ class Keyword
      * @param string $text
      *
      * @return string
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function normalize(string $text): string
     {
@@ -155,11 +176,13 @@ class Keyword
     }
 
     /**
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      * Validate keyword
      *
      * @param string $text Normalized keyword text
      *
      * @throws InvalidArgumentException If keyword is invalid
+ * @BABOK FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
      */
     private function validate(string $text): void
     {

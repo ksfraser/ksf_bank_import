@@ -5,6 +5,8 @@ namespace Ksfraser\FaBankImport\Strategy;
 use Ksfraser\FaBankImport\ValueObject\DuplicateResult;
 
 /**
+ * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
+
  * Block Duplicate Strategy
  * 
  * Hard block - rejects duplicate uploads completely
@@ -15,16 +17,19 @@ use Ksfraser\FaBankImport\ValueObject\DuplicateResult;
  * 
  * @author Kevin Fraser
  * @since 2.0.0
+ * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
  */
 class BlockDuplicateStrategy implements DuplicateStrategyInterface
 {
     /**
+ * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
      * Handle duplicate - block upload completely
      * 
      * @param DuplicateResult $duplicateResult
      * @return array Error message with existing file details
      * 
      * @throws \RuntimeException Always throws to block upload
+ * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
      */
     public function handle(DuplicateResult $duplicateResult): array
     {
@@ -50,9 +55,11 @@ class BlockDuplicateStrategy implements DuplicateStrategyInterface
     }
     
     /**
+ * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
      * Get strategy name
      * 
      * @return string
+ * @BABOK FR-IMP-004 | BR-IMP-002 | UAT-IMP-003
      */
     public function getName(): string
     {

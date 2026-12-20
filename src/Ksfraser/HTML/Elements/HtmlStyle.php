@@ -17,10 +17,14 @@ use Ksfraser\HTML\HtmlElementInterface;
 *		text-align
 *
 *	This is INLINE CSS.  There is also Internial CSS
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
 */
 class HtmlStyle extends HtmlAttribute
 {
-	function getHtml()
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-002 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function getHtml(): string
 	{
 		$html = $this->attribute . ':' . $this->value . ';';
 		return $html;

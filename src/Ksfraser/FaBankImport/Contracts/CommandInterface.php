@@ -39,10 +39,16 @@ use Ksfraser\FaBankImport\Results\TransactionResult;
  *     }
  * }
  * ```
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
+ */
+/**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
+
  */
 interface CommandInterface
 {
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Execute the command
      *
      * Performs the business operation encapsulated by this command.
@@ -60,16 +66,19 @@ interface CommandInterface
      *
      * @throws \RuntimeException If command cannot be executed
      * @throws \InvalidArgumentException If command receives invalid data
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function execute(): TransactionResult;
 
     /**
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      * Get command name
      *
      * Returns a human-readable name for this command.
      * Used for logging, debugging, and error messages.
      *
      * @return string Command name (e.g., 'UnsetTransaction', 'AddCustomer')
+ * @BABOK FR-PROC-011, FR-PROC-013 | BR-PROC-005 | UAT-PROC-010
      */
     public function getName(): string;
 }

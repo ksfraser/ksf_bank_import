@@ -2,27 +2,51 @@
 
 namespace Ksfraser\FaBankImport;
 
+use Ksfraser\FaBankImport\Views\ToggleTransactionTypeButton;
+use Ksfraser\FaBankImport\Views\ToggleTransactionRow;
+use Ksfraser\FaBankImport\Models\BankAccountDetailsProviderInterface;
+use Ksfraser\FaBankImport\Models\FaBankAccountsProvider;
+
 //use Ksfraser\FaBankImport\TransactionTypeLabel.php;
 use \Exception;
+use Ksfraser\FaBankImport\Views\TransactionTypeLabel;
 
-// Legacy compatibility: some code paths may run without Composer autoload.
-// Keep this include safe so tools like PHPUnit coverage can load this file.
-if (!class_exists(__NAMESPACE__ . '\\TransactionTypeLabel', false)) {
-	$transactionTypeLabelCandidates = [
-		__DIR__ . '/views/TransactionTypeLabel.php',
-		__DIR__ . '/../../../views/TransactionTypeLabel.php',
-	];
+// Note: TransactionTypeLabel is resolved through the Composer autoloader as
+// Ksfraser\FaBankImport\Views\TransactionTypeLabel (repo-root Views/ provides
+// the global class_alias shim for legacy callers).
 
-	foreach ($transactionTypeLabelCandidates as $candidate) {
-		if (is_file($candidate)) {
-			require_once $candidate;
-			break;
-		}
-	}
-}
-
+/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+ */
 abstract class Transaction
 {
+	// Number of days either side of a bank date used when matching GL entries.
+	// Configurable default (exposed as a config value); defaults to 10 days.
+	private static $defaultDaysSpread = 10;
+
+	/**
+	 * Set the default days spread used when matching GL entries.
+	 *
+	 * @param int $days Number of days either side of a bank date.
+	 * @return void
+	 * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 */
+	public static function setDefaultDaysSpread(int $days): void
+	{
+		self::$defaultDaysSpread = max(0, $days);
+	}
+
+	/**
+	 * Get the default days spread used when matching GL entries.
+	 *
+	 * @return int Number of days either side of a bank date.
+	 * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 */
+	public static function getDefaultDaysSpread(): int
+	{
+		return self::$defaultDaysSpread;
+	}
+
 	public $transactionDC;       //| varchar(2)   | YES  |     | NULL    |		|
 	public $our_account; 	//| varchar()   | YES  |     | NULL    |		|
 	public $valueTimestamp;      //| date	 | YES  |     | NULL    |		|
@@ -54,19 +78,31 @@ abstract class Transaction
 	public $ourBankAccount;	 //| varchar(60)  | YES  |     | NULL    |		|
 	public $ourBankAccountName;	 //| varchar(60)  | YES  |     | NULL    |		|
 	public $ourBankAccountCode;	 //| varchar(60)  | YES  |     | NULL    |		|
-	protected $fa_bank_accounts;	//!<object 
+	protected $fa_bank_accounts;	//!<object
+	protected $bankAccountProvider;	//!<BankAccountDetailsProviderInterface
+//
+// Original Cr/Dr direction as sent by the bank (e.g. Manulife OFX "transfer status").
+// Retained so paired transfers post to the journal in the correct direction even
+// after setAsPaired() changes the display type.
+	public $bankTransactionDC;	//!< string
 //
 	protected $matched;	//!<bool
 	protected $created;	//!<bool
-	protected $HasPair;	//!<bool
+	protected $HasPair = false;	//!<bool
 
-	function __construct( array $trz )
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function __construct( array $trz, BankAccountDetailsProviderInterface $bankAccountProvider = null )
 	{
 		$this->matched = 0;
 		$this->created = 0;
+		$this->bankAccountProvider = $bankAccountProvider;
 		//$this->optypes = $optypes;  //passed into bi_lineitems
 //display_notification( __FILE__ . "::" . __LINE__ . "::" . print_r( $trz, true ) );
 		$this->transactionDC = $trz['transactionDC'];
+		// Retain the original bank-sent direction before any display/pairing override.
+		$this->bankTransactionDC = $trz['transactionDC'] ?? 'C';
 		$this->memo = $trz['memo'];
 		$this->our_account = $trz['our_account'];
 		$this->valueTimestamp = $trz['valueTimestamp'];
@@ -114,7 +150,7 @@ abstract class Transaction
 			//$this->partnerId = "";
 		}
 //TODO: Until we have this as a config variable
-		$this->days_spread = DEFAULT_DAYS_SPREAD;
+		$this->days_spread = self::getDefaultDaysSpread();
 		$this->retrieveMatchingExistingJE();
 		$_POST['partnerType'][ $this->id ] = $this->partnerType;
 	}
@@ -126,15 +162,21 @@ abstract class Transaction
 	* @param none uses internal
 	* @returns none sets internal
 	**********************************************************************/
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	function determineTransactionTypeLabel(): void
 	{
-		$tTL = new \TransactionTypeLabel( $this->transactionDC );
+		$tTL = new TransactionTypeLabel( $this->transactionDC );
 		$this->transactionTypeLabel = $tTL->getTransactionTypeLabel();
 		return;
 	}
 	/**//*******************************************************
 	*
 	************************************************************/
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	abstract function displayPartner();
 	/**//******************************************************************
 	* Get OUR Bank Account Details
@@ -142,11 +184,21 @@ abstract class Transaction
 	*	TODO: REFACTOR to use class fa_bank_accounts instead of an array
 	*
 	**********************************************************************/
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	function retrieveBankAccountDetails()
 	{
-		require_once( '../ksf_modules_common/class.fa_bank_accounts.php' );
-		$fa_bank_accounts = new fa_bank_accounts( $this );
-		$this->ourBankDetails =	$fa_bank_accounts->getByBankAccountNumber( $this->our_account );
+		// Prefer the injected provider (NativeResponder-backed in production,
+		// test double in unit tests). Fall back to the legacy \fa_bank_accounts
+		// class when no provider is supplied (backwards compatibility).
+		if ($this->bankAccountProvider !== null) {
+			$this->ourBankDetails = $this->bankAccountProvider->getByNumber($this->our_account);
+		} else {
+			require_once( '../ksf_modules_common/class.fa_bank_accounts.php' );
+			$fa_bank_accounts = new fa_bank_accounts( $this );
+			$this->ourBankDetails = $fa_bank_accounts->getByBankAccountNumber( $this->our_account );
+		}
 		/*
 			Array ( [account_code] => 1061
 				[account_type] => 0
@@ -171,6 +223,9 @@ abstract class Transaction
 	* @param NONE
 	* @returns array GL record(s) that match
 	********************************************************************/
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	function retrieveMatchingExistingJE()
 	{
 		if( ! isset( $this->matching_trans ) )
@@ -242,6 +297,9 @@ abstract class Transaction
 	* Add a display button to add a Customer or a Vendor
 	*
 	**********************************************************************/
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	function displayAddVendorOrCustomer()
 	{
 		try {
@@ -260,8 +318,14 @@ abstract class Transaction
 			hidden( "vendor_long_$this->id", $this->otherBankAccountName );
 		}
 	}
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	abstract function selectAndDisplayButton();
-	function matchedVendor() 
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function matchedVendor()
 	{
 		if( ! isset( $this->vendor_list ) )
 		{
@@ -274,10 +338,29 @@ abstract class Transaction
 		$matchedVendor = array_search( trim($this->otherBankAccount), $this->vendor_list['shortnames'], true );
 		return $matchedVendor;
 	}
+	/**
+	 * Get the supplier ID for a matched vendor
+	 *
+	 * @param int|string $matchedVendor The vendor array key (from array_search)
+	 * @return int The supplier ID
+	 * @throws Exception if vendor_list is not set
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function matchedSupplierId( $matchedVendor ) : int
+	{
+		if( ! isset( $this->vendor_list ) )
+		{
+			throw new Exception( "Field not set ->vendor_list", KSF_FIELD_NOT_SET );
+		}
+		return $this->vendor_list[$matchedVendor]['supplier_id'];
+	}
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	function ToggleTransactionTypeButton()
 	{
-		$b = new ToggleTransactionTypeButton( $this->id );
-		$b->toHtml();
+		$row = new ToggleTransactionRow( $this->id );
+		$row->toHtml();
 	}
 	/**//***************************************************************
 	* Check if the transaction has a pair.
@@ -288,11 +371,53 @@ abstract class Transaction
 	*	in the matching GLs.
 	*
 	*********************************************************************/
-	function isPaired()
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function isPaired(): bool
 	{
-		$this->HasPair = false;
-		return $this->HasPair;
+		return (bool) $this->HasPair;
 	}
+
+	/**
+ * Mark this transaction as a paired bank transfer.
+ *
+ * Paired transfers are displayed as BankTransfer (transactionDC='B') but the
+ * original Cr/Dr direction from the bank is retained in $bankTransactionDC so
+ * the journal entry posts in the correct direction. Do NOT overwrite
+ * transactionDC here - that would lose the direction the bank sent.
+ *
+ * @return void
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function setAsPaired(): void
+	{
+		$this->HasPair = true;
+		// Keep $this->transactionDC as the bank-sent value (C or D). Only the
+		// display label and pairing flag change.
+		$this->determineTransactionTypeLabel();
+		$this->oplabel = 'Bank Transfer';
+	}
+
+	/**
+ * Get the original Cr/Dr direction as sent by the bank.
+ *
+ * This is retained separately from $transactionDC because setAsPaired() may
+ * change $transactionDC for display purposes while the journal entry must use
+ * the bank's original direction. The value may be 'C' (Credit/In), 'D'
+ * (Debit/Out), or 'B' (Bank Transfer / ambiguous) when the bank's OFX parser
+ * could not distinguish direction from the memo.
+ *
+ * @return string The original transactionDC from the bank import.
+ * @BABOK FR-PROC-001 | BR-PROC-001 | UAT-PROC-001
+	 */
+	function getBankTransactionDC(): string
+	{
+		return $this->bankTransactionDC ?? 'C';
+	}
+	/**
+ * @BABOK FR-PROC-001, FR-PROC-003, FR-PROC-011, FR-PROC-012, FR-PROC-013, FR-VAL-004 | BR-PROC-001 | UAT-PROC-001
+	 */
 	function tellPartnerType()
 	{
 	}

@@ -53,23 +53,25 @@ use Ksfraser\HTML\Elements\HtmlOption;
  * @see PAGE_LEVEL_DATA_LOADING_STRATEGY.md
  * @see SupplierDataProvider (similar single-level pattern reference)
  * @see CustomerDataProvider (more complex two-level pattern reference)
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
  */
 class BankAccountDataProvider
 {
     /**
-     * @var array<int, array<string, mixed>>|null Static cache for bank account data
+     * @var array|null Static cache for bank account data
      */
-    private static ?array $bankAccountCache = null;
+    private static $bankAccountCache = null;
 
     /**
      * @var bool Flag indicating if bank account data has been loaded
      */
-    private static bool $isLoaded = false;
+    private static $isLoaded = false;
 
     /**
      * Constructor
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
     public function __construct()
     {
@@ -82,23 +84,19 @@ class BankAccountDataProvider
      * Returns cached data if available, otherwise loads from database.
      * For testing purposes, also checks if data was set via setBankAccounts().
      *
-     * @return array<int, array<string, mixed>> Array of bank account records
+     * @return array Array of bank account records
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
-    public function getBankAccounts(): array
+    public function getBankAccounts()
     {
         // Return cached data if available
         if (self::$bankAccountCache !== null) {
             return self::$bankAccountCache;
         }
 
-        // In production, would call:
-        // self::$bankAccountCache = $this->loadBankAccountsFromDatabase();
-        // self::$isLoaded = true;
-
-        // For now, return empty array if no data set
-        self::$bankAccountCache = [];
+        self::$bankAccountCache = $this->loadBankAccountsFromDatabase();
         self::$isLoaded = true;
 
         return self::$bankAccountCache;
@@ -112,6 +110,7 @@ class BankAccountDataProvider
      * @return void
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
     public function setBankAccounts(array $accounts): void
     {
@@ -130,8 +129,9 @@ class BankAccountDataProvider
      * @return string HTML select element
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
-    public function generateSelectHtml(string $fieldName, ?string $selectedId): string
+    public function generateSelectHtml(string $fieldName, $selectedId = null)
     {
         $accounts = $this->getBankAccounts();
 
@@ -156,8 +156,9 @@ class BankAccountDataProvider
      * @return string|null Bank account name or null if not found
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
-    public function getBankAccountNameById(string $accountId): ?string
+    public function getBankAccountNameById(string $accountId)
     {
         $accounts = $this->getBankAccounts();
 
@@ -175,11 +176,12 @@ class BankAccountDataProvider
      *
      * @param string $accountId The bank account ID
      *
-     * @return array<string, mixed>|null Bank account record or null if not found
+     * @return array|null Bank account record or null if not found
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
-    public function getBankAccountById(string $accountId): ?array
+    public function getBankAccountById(string $accountId)
     {
         $accounts = $this->getBankAccounts();
 
@@ -198,6 +200,7 @@ class BankAccountDataProvider
      * @return int Number of bank accounts in cache
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
     public function getBankAccountCount(): int
     {
@@ -211,6 +214,7 @@ class BankAccountDataProvider
      * @return bool True if data is loaded, false otherwise
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
     public function isLoaded(): bool
     {
@@ -223,6 +227,7 @@ class BankAccountDataProvider
      * @return void
      *
      * @since 20251020
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
     public static function resetCache(): void
     {
@@ -243,24 +248,32 @@ class BankAccountDataProvider
      * @since 20251020
      *
      * @codeCoverageIgnore
+ * @BABOK FR-PROC-007 | BR-PROC-001 | UAT-PROC-001
      */
     private function loadBankAccountsFromDatabase(): array
     {
-        // TODO: Task #16 - Implement actual database loading
-        // This will be called when integrating with FA database layer
-        //
-        // Example implementation:
-        // $sql = "SELECT id, bank_account_name, bank_name, bank_curr_code 
-        //         FROM bank_accounts 
-        //         WHERE inactive = 0 
-        //         ORDER BY bank_account_name";
-        // $result = db_query($sql, "Could not load bank accounts");
-        // $accounts = [];
-        // while ($row = db_fetch_assoc($result)) {
-        //     $accounts[] = $row;
-        // }
-        // return $accounts;
+        if (!function_exists('db_query') || !function_exists('db_fetch')) {
+            return [];
+        }
 
-        return [];
+        $sql = "SELECT id, bank_account_name, bank_name, bank_curr_code "
+            . "FROM " . TB_PREF . "bank_accounts "
+            . "WHERE inactive=0 ORDER BY bank_account_name";
+        $result = db_query($sql, "Could not load bank accounts");
+        if (!$result) {
+            return [];
+        }
+
+        $accounts = [];
+        while ($row = function_exists('db_fetch_assoc') ? db_fetch_assoc($result) : db_fetch($result)) {
+            $accounts[] = [
+                'id' => (string)($row['id'] ?? ''),
+                'bank_account_name' => (string)($row['bank_account_name'] ?? ''),
+                'bank_name' => (string)($row['bank_name'] ?? ''),
+                'bank_curr_code' => (string)($row['bank_curr_code'] ?? ''),
+            ];
+        }
+
+        return $accounts;
     }
 }

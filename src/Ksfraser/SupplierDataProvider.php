@@ -52,6 +52,7 @@ use Ksfraser\HTML\Elements\HtmlOption;
  *
  * @see PAGE_LEVEL_DATA_LOADING_STRATEGY.md
  * @see PartnerSelectionPanel (static caching pattern reference)
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
  */
 class SupplierDataProvider
 {
@@ -69,6 +70,7 @@ class SupplierDataProvider
      * Constructor
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function __construct()
     {
@@ -84,6 +86,7 @@ class SupplierDataProvider
      * @return array<int, array<string, mixed>> Array of supplier records
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function getSuppliers(): array
     {
@@ -92,12 +95,7 @@ class SupplierDataProvider
             return self::$supplierCache;
         }
 
-        // In production, would call:
-        // self::$supplierCache = $this->loadSuppliersFromDatabase();
-        // self::$isLoaded = true;
-
-        // For now, return empty array if no data set
-        self::$supplierCache = [];
+        self::$supplierCache = $this->loadSuppliersFromDatabase();
         self::$isLoaded = true;
 
         return self::$supplierCache;
@@ -111,6 +109,7 @@ class SupplierDataProvider
      * @return void
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function setSuppliers(array $suppliers): void
     {
@@ -130,6 +129,7 @@ class SupplierDataProvider
      *
      * @since 20251019
      * @version 1.1.0 Now uses HtmlSelect and HtmlOption classes
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function generateSelectHtml(string $fieldName, ?string $selectedId): string
     {
@@ -156,6 +156,7 @@ class SupplierDataProvider
      * @return string|null Supplier name or null if not found
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function getSupplierNameById(string $supplierId): ?string
     {
@@ -178,6 +179,7 @@ class SupplierDataProvider
      * @return array<string, mixed>|null Supplier record or null if not found
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function getSupplierById(string $supplierId): ?array
     {
@@ -198,6 +200,7 @@ class SupplierDataProvider
      * @return int Number of suppliers in cache
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function getSupplierCount(): int
     {
@@ -211,6 +214,7 @@ class SupplierDataProvider
      * @return bool True if data is loaded, false otherwise
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public function isLoaded(): bool
     {
@@ -223,6 +227,7 @@ class SupplierDataProvider
      * @return void
      *
      * @since 20251019
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     public static function resetCache(): void
     {
@@ -243,21 +248,30 @@ class SupplierDataProvider
      * @since 20251019
      *
      * @codeCoverageIgnore
+ * @BABOK FR-PROC-004 | BR-PROC-001 | UAT-PROC-001
      */
     private function loadSuppliersFromDatabase(): array
     {
-        // TODO: Task #16 - Implement actual database loading
-        // This will be called when integrating with FA database layer
-        //
-        // Example implementation:
-        // $sql = "SELECT supplier_id, supp_name, supp_ref FROM suppliers WHERE inactive = 0 ORDER BY supp_name";
-        // $result = db_query($sql, "Could not load suppliers");
-        // $suppliers = [];
-        // while ($row = db_fetch_assoc($result)) {
-        //     $suppliers[] = $row;
-        // }
-        // return $suppliers;
+        if (!function_exists('db_query') || !function_exists('db_fetch')) {
+            return [];
+        }
 
-        return [];
+        $sql = "SELECT supplier_id, supp_name, supp_ref "
+            . "FROM " . TB_PREF . "suppliers WHERE inactive=0 ORDER BY supp_name";
+        $result = db_query($sql, "Could not load suppliers");
+        if (!$result) {
+            return [];
+        }
+
+        $suppliers = [];
+        while ($row = function_exists('db_fetch_assoc') ? db_fetch_assoc($result) : db_fetch($result)) {
+            $suppliers[] = [
+                'supplier_id' => (string)($row['supplier_id'] ?? ''),
+                'supp_name' => (string)($row['supp_name'] ?? ''),
+                'supp_ref' => (string)($row['supp_ref'] ?? ''),
+            ];
+        }
+
+        return $suppliers;
     }
 }

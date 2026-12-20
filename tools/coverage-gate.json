@@ -1,0 +1,8 @@
+{
+    "_comment": "Coverage gate for the ksf_bank_import module. All production code now has 100% of lines and methods covered; the allow-list is empty because the unreachable branches (dead guards, dead defaults) were removed rather than exempted.",
+    "min_lines": 100.0,
+    "min_methods": 100.0,
+    "min_classes": 100.0,
+    "allowed_uncovered_files": [],
+    "_comment_legacy": "Every functional requirement is implemented in the PSR-4 tree; the list of requirements that are still only in the legacy tree is empty."
+}

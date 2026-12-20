@@ -23,7 +23,7 @@ include_once($path_to_root . "/includes/date_functions.inc");
 require_once __DIR__ . '/includes/logging.inc';
 require_once __DIR__ . '/includes/module_menu.inc';
 
-$fileManagerFile = __DIR__ . '/src/Ksfraser/FaBankImport/services/UploadedFileManager.php';
+$fileManagerFile = __DIR__ . '/src/Ksfraser/FaBankImport/Services/UploadedFileManager.php';
 if (!is_file($fileManagerFile)) {
     page(_($help_context = "Manage Uploaded Bank Files"), false, false, "", "");
     bank_import_render_module_menu(__DIR__);
