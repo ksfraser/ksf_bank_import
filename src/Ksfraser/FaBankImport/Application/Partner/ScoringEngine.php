@@ -127,7 +127,7 @@ class ScoringEngine
                     $positionWeight = (float) $positionWeights['default'];
                 }
 
-                $score += $fieldWeight * $positionWeight * 10.0;
+                $score += $fieldWeight * $positionWeight * self::KEYWORD_WEIGHT;
             }
         }
 

@@ -254,15 +254,16 @@ class PartnerSearchServiceTest extends TestCase
         $this->assertNotNull($constructor);
         
         $params = $constructor->getParameters();
-        $this->assertCount(4, $params);
-        
+        $this->assertCount(5, $params);
+
         // Verify parameter types
         $paramTypes = array_map(fn($p) => $p->getType()?->getName(), $params);
-        
-        // Should contain Repository, KeywordExtractor, ScoringEngine, and account provider
+
+        // Should contain Repository, KeywordExtractor, ScoringEngine, partner data repository, and optional transaction provider
         $this->assertContains(PartnerRepository::class, $paramTypes);
         $this->assertContains(KeywordExtractor::class, $paramTypes);
         $this->assertContains(ScoringEngine::class, $paramTypes);
+        $this->assertContains(PartnerDataRepositoryInterface::class, $paramTypes);
         $this->assertContains(PartnerTransactionProviderInterface::class, $paramTypes);
         
         // Should NOT contain PROD classes

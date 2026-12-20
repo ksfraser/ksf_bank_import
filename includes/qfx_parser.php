@@ -529,6 +529,7 @@ class qfx_parser extends parser {
     public static function getParserInfo(): array
     {
         return array(
+            'id' => 'QFX',
             'name' => 'QFX/OFX/Quickbooks (QBO) format',
             'select' => array('bank_account' => 'Select bank account'),
             'optional' => array('bank_account'),

@@ -569,9 +569,9 @@ class ro_wmmc_csv_parser extends parser {
     public static function getParserInfo(): array
     {
         return array(
+            'id' => 'ro_wmmc_csv',
             'name' => 'WMMC, CSV format',
             'select' => array('bank_account' => 'Select bank account'),
-            'optional' => array('bank_account'),
         );
     }
 

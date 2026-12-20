@@ -31,8 +31,6 @@ if ($parserFiles !== false) {
  */
 function getParsers()
 {
-    $classesBefore = get_declared_classes();
-
     $parserFiles = glob(__DIR__ . '/*_parser.php');
     if ($parserFiles !== false) {
         foreach ($parserFiles as $parserFile) {
@@ -43,10 +41,7 @@ function getParsers()
     $parsers = array();
 
     $baseClasses = array('parser', 'AbstractQfxParser');
-    $classesAfter = get_declared_classes();
-    $newClasses = array_diff($classesAfter, $classesBefore);
-
-    foreach ($newClasses as $className) {
+    foreach (get_declared_classes() as $className) {
         $reflection = new ReflectionClass($className);
         if ($reflection->isAbstract() || $reflection->isInterface()) {
             continue;

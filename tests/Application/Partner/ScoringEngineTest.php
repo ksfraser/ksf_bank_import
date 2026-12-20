@@ -101,8 +101,8 @@ class ScoringEngineTest extends TestCase
 
         $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
 
-        // 2 matches (Pre-Auth, Debit), each with default weight 1.0 = 2.0
-        $this->assertEqualsWithDelta(2.0, $score, 0.001);
+        // 2 matches (Pre-Auth, Debit), each with default weight 1.0 × KEYWORD_WEIGHT = 20.0
+        $this->assertEqualsWithDelta(20.0, $score, 0.001);
     }
 
     /**
@@ -137,8 +137,8 @@ class ScoringEngineTest extends TestCase
         Config::getInstance()->set('keyword_weights.positions.default', 1.0);
 
         $keywords = [
-            new Keyword('Pre-Auth', 'merchant'),  // weight = 2.0 × 1.0 = 2.0
-            new Keyword('Debit', 'memo'),         // weight = 1.0 × 1.0 = 1.0
+            new Keyword('Pre-Auth', 'merchant'),  // weight = 2.0 × 1.0
+            new Keyword('Debit', 'memo'),         // weight = 1.0 × 1.0
         ];
         $patternKeywords = [
             new Keyword('Pre-Auth'),
@@ -147,8 +147,8 @@ class ScoringEngineTest extends TestCase
 
         $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
 
-        // Both match: 2.0 + 1.0 = 3.0
-        $this->assertEqualsWithDelta(3.0, $score, 0.001);
+        // Both match: 2.0 × 1.0 + 1.0 × 1.0 = 3.0 weighted units × KEYWORD_WEIGHT = 30.0
+        $this->assertEqualsWithDelta(30.0, $score, 0.001);
     }
 
     /**
@@ -163,8 +163,8 @@ class ScoringEngineTest extends TestCase
         Config::getInstance()->set('keyword_weights.positions.default', 1.0);
 
         $keywords = [
-            new Keyword('First', null, 0),   // weight = 1.0 × 2.0 = 2.0
-            new Keyword('Second', null, 1),  // weight = 1.0 × 1.0 = 1.0
+            new Keyword('First', null, 0),   // weight = 1.0 × 2.0
+            new Keyword('Second', null, 1),  // weight = 1.0 × 1.0
         ];
         $patternKeywords = [
             new Keyword('First'),
@@ -173,8 +173,8 @@ class ScoringEngineTest extends TestCase
 
         $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
 
-        // Both match: 2.0 + 1.0 = 3.0
-        $this->assertEqualsWithDelta(3.0, $score, 0.001);
+        // Both match: 1.0 × 2.0 + 1.0 × 1.0 = 3.0 weighted units × KEYWORD_WEIGHT = 30.0
+        $this->assertEqualsWithDelta(30.0, $score, 0.001);
     }
 
     /**
@@ -194,8 +194,8 @@ class ScoringEngineTest extends TestCase
 
         $score = $this->engine->calculateKeywordScore($keywords, $patternKeywords);
 
-        // weight = 1.5 × 1.0 = 1.5
-        $this->assertEqualsWithDelta(1.5, $score, 0.001);
+        // weight = 1.5 × 1.0 = 1.5 weighted units × KEYWORD_WEIGHT = 15.0
+        $this->assertEqualsWithDelta(15.0, $score, 0.001);
     }
     
     /**
