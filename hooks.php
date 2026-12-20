@@ -15,12 +15,17 @@ if (!defined('SS_BANKIMPORT')) {
     define('SS_BANKIMPORT', 113 << 8);
 }
 
+if (!defined('SS_ksf_bank_import')) {
+    define('SS_ksf_bank_import', SS_BANKIMPORT);
+}
+
 /**//************************************************************
 * Hooks class, called by FA on every page load
 *
 */
 class hooks_bank_import extends hooks {
-	var $module_name = 'bank_import'; 
+	var $module_name = 'bank_import';
+	var $version = '2.4.3-1';
 
 	/*
 	* Install additonal menu options provided by module
@@ -39,6 +44,8 @@ class hooks_bank_import extends hooks {
 				$path_to_root."/modules/".$this->module_name."/import_statements.php", 'SA_BANKACCOUNT', MENU_MAINTENANCE);
 			$app->add_lapp_function(3, _("Process Bank Statements"),
 				$path_to_root."/modules/".$this->module_name."/process_statements.php", 'SA_BANKACCOUNT', MENU_IMPORT);
+			$app->add_lapp_function(3, _("Reconcile CC Statement (PDF)"),
+				$path_to_root."/modules/".$this->module_name."/reconcile_statement.php", 'SA_BANKACCOUNT', MENU_IMPORT);
 			$app->add_lapp_function(3, _("Bank Statements Inquiry"),
 				$path_to_root."/modules/".$this->module_name."/view_statements.php", 'SA_BANKACCOUNT', MENU_INQUIRY);
 			$app->add_lapp_function(3, _("Manage Uploaded Files"),
