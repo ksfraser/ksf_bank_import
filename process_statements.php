@@ -516,7 +516,7 @@ if (1) {
 /*20260406 (ported from prod-bank-import-2025) */
 	// Initialize pagination parameters
 	// Handle button-based navigation with instance detection (1=top, 2=bottom)
-	$current_page = 1;
+	$current_page = isset($_POST['current_page']) ? (int)$_POST['current_page'] : 1;
 	$detected_instance = null;
 
 	// Check which pagination instance was submitted
